@@ -1,0 +1,9 @@
+packages:
+  - 'backend'
+  - 'frontend'
+
+# pnpm 12 reads settings from this file; the legacy `pnpm` field in package.json
+# is no longer honoured. esbuild's install script (used by Vite and tsx) is
+# explicitly allowed to run.
+allowBuilds:
+  esbuild: true

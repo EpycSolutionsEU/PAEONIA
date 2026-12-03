@@ -9,10 +9,10 @@
 PAEONIA is a new EpycSolutions Group software product. It is developed on the
 binding [EpycSolutions Group Development Standard](docs/standards/engineering-constitution.md).
 
-This repository currently contains the complete, standard-compliant **project
-foundation** only. No product functionality is implemented yet. Product scope,
-objective and features are not yet fixed and are tracked transparently as open
-decisions in [the architecture overview](docs/architecture/overview.md).
+This repository contains the standard-compliant **project foundation** and the
+first **product milestone** (currently under development). The product scope and
+target users are fixed and recorded as Architecture Decision Records under
+[`docs/architecture/adr/`](docs/architecture/adr).
 
 ---
 
@@ -22,25 +22,29 @@ decisions in [the architecture overview](docs/architecture/overview.md).
 
 ## 2. Short description
 
-PAEONIA is a new, standalone EpycSolutions Group product, independent of any
-earlier or archived work in this repository. The concrete product scope - target
-domain, target users and value proposition - is not yet fixed and is documented
-as an open decision in [the architecture overview](docs/architecture/overview.md).
+PAEONIA is a new, standalone EpycSolutions Group product: a **personal finance
+application for private individuals**, built as a fresh concept in the finance
+domain (see [ADR 0001](docs/architecture/adr/0001-product-scope-and-target-users.md)).
+It is independent of the archived iterations retained under `old/`.
 
-The repository is at the initialization stage. It provides the repository
-foundation, the binding engineering standards, the Agent Governance Standard and
-the CI baseline. No product features exist yet.
+The product follows the principle **understand -> explain -> act**: it should
+not merely display numbers but help users understand where their money goes and
+why it changed.
+
+The repository provides the foundation, the binding engineering standards, the
+Agent Governance Standard and the CI baseline, and is building the first product
+milestone.
 
 ## 3. Project objective
 
-The product objective of PAEONIA will be defined during product conception and
-recorded in [the architecture overview](docs/architecture/overview.md) and, where
-significant, as an Architecture Decision Record. Until it is defined, it is an
-open decision and MUST NOT be treated as fixed.
+PAEONIA's objective is to give private individuals a trustworthy, explainable
+view of their finances: to show what happened, explain why it happened and
+support informed decisions.
 
-The objective of this repository in its current state is to provide one complete,
-verifiable and long-term maintainable foundation that PAEONIA's product work can
-build on.
+The objective of this repository is to provide one complete, verifiable and
+long-term maintainable foundation, and to build the product on top of it. The
+first product milestone (authentication, accounts, transactions and CSV import)
+is recorded in [ADR 0002](docs/architecture/adr/0002-mvp-scope.md).
 
 ## 4. Development Name
 
@@ -48,19 +52,29 @@ build on.
 
 ## 5. Project status
 
-**Pre-Alpha / Initialization.**
+**Pre-Alpha / Foundation.**
 
-The repository foundation is complete and standard-compliant. The product itself
-is in the concept phase; no maturity stage (Alpha, Beta, Stable - see
-[Release and Lifecycle](docs/operations/release-and-lifecycle.md)) has been
-reached yet. No version numbers are assigned until the first real release.
+The repository foundation is complete and standard-compliant. Product
+implementation has started with the first milestone; no maturity stage (Alpha,
+Beta, Stable - see [Release and Lifecycle](docs/operations/release-and-lifecycle.md))
+has been reached yet. No version numbers are assigned until the first real
+release.
 
 ## 6. Features
 
-No product features are implemented yet, and the product feature set is an open
-decision.
+The first product milestone (see [ADR 0002](docs/architecture/adr/0002-mvp-scope.md))
+comprises:
 
-The repository foundation currently provides the following (non-product)
+- **Authentication** - email and password registration, login, logout and
+  sessions.
+- **Accounts** - manage financial accounts.
+- **Transactions** - record and manage transactions on accounts.
+- **Import** - import transactions from CSV files.
+
+Further differentiating capabilities are planned for later increments and are not
+part of this milestone.
+
+In addition, the repository foundation provides the following (non-product)
 capabilities:
 
 - The binding engineering standards under [`docs/standards/`](docs/standards).
@@ -77,38 +91,38 @@ capabilities:
 
 ## 7. Tech stack
 
-The intended (provisional) technology stack, chosen as the starting point for
-PAEONIA, is:
+The technology stack is fixed (see [ADR 0004](docs/architecture/adr/0004-repository-structure-and-technology-stack.md)):
 
-| Area | Intended technology |
+| Area | Technology |
 | --- | --- |
-| Native/desktop client | Tauri |
-| Frontend | React with TypeScript, Tailwind CSS |
-| Backend | Node.js with Fastify |
-| Package manager | pnpm |
+| Native/desktop client | Tauri 2 |
+| Frontend | React with TypeScript, Vite, Tailwind CSS, React Router |
+| Backend | Node.js with Fastify, TypeScript |
+| Database | PostgreSQL (driver `pg`, migration-based schema) |
+| Cache / realtime | Redis (`ioredis`) |
+| Package manager | pnpm (workspaces) |
 
-> [!IMPORTANT]
-> This stack is a provisional working assumption. Exact framework versions,
-> additional libraries, the database and the hosting model are **not yet
-> decided** and are listed as open decisions in
-> [the architecture overview](docs/architecture/overview.md). No dependency is
-> added to the repository until the corresponding decision is recorded.
+The system is server-based: the backend owns data and business logic and is the
+only component that accesses the database (see
+[ADR 0003](docs/architecture/adr/0003-system-architecture-and-deployment-model.md)).
+Exact dependency versions are pinned in each `package.json` and the lockfile.
 
-The repository foundation itself is written in Markdown, YAML and basic shell
-scripting and requires no application runtime.
+The repository foundation itself (standards and documentation) is written in
+Markdown, YAML and basic shell scripting and requires no application runtime.
 
 ## 8. Prerequisites
 
-Prerequisites for the product will be finalized together with the stack and the
-product scope.
+To work on the product:
 
-Working with the repository foundation requires only:
+- Node.js (LTS) and pnpm.
+- PostgreSQL and Redis (a Docker Compose setup is provided for local
+  development).
+- Rust and the platform toolchain required by Tauri 2 for native builds.
+
+Working with the repository foundation alone requires only:
 
 - Git.
 - A GitHub account with access to the repository.
-
-No local application runtime is required until a stack is confirmed and
-implemented.
 
 ## 9. Installation
 
@@ -164,6 +178,8 @@ standards or the agent rule set.
 │   ├── operations/            # CI/CD, DevOps and release documentation
 │   ├── security/              # Security, privacy and AI/automation standards
 │   └── standards/             # Binding engineering standards
+├── backend/                   # Backend API (Fastify, TypeScript)
+├── frontend/                  # React frontend and Tauri shell (frontend/src-tauri)
 ├── agents/                    # Agent Governance Standard (rules, templates, roles)
 ├── old/                       # Archived pre-PAEONIA iterations (not part of the foundation)
 ├── README.md
@@ -180,9 +196,9 @@ standards or the agent rule set.
 └── .gitignore
 ```
 
-`old/` holds earlier, archived iterations that predate PAEONIA. It is excluded
-from the foundation (see [`.gitignore`](.gitignore)) and its future handling is
-an open decision (see [the architecture overview](docs/architecture/overview.md)).
+`old/` holds earlier, archived iterations that predate PAEONIA. It is retained
+locally as reference only, excluded from the repository (see
+[`.gitignore`](.gitignore)) and is not part of the pnpm workspace.
 
 ## 14. Documentation
 

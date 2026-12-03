@@ -15,75 +15,103 @@ requirements defined in the
 
 ## 2. Current state
 
-PAEONIA is at the initialization stage. The repository foundation is complete and
-based on the EpycSolutions Group Development Standard. **No product code exists.**
-As a consequence, most architecture information is explicitly marked below as an
-open decision and MUST NOT be treated as fixed.
+PAEONIA is at the foundation stage. The repository foundation is complete and
+based on the EpycSolutions Group Development Standard, and the first product
+milestone (authentication, accounts, transactions, CSV import) is under
+construction. Decisions that are still open are explicitly marked below and MUST
+NOT be treated as fixed.
 
 ## 3. System overview
 
-The system overview - purpose, scope and context - is **not yet defined**.
+PAEONIA is a **personal finance application for private individuals**
+([ADR 0001](adr/0001-product-scope-and-target-users.md)). The system is
+**server-based** ([ADR 0003](adr/0003-system-architecture-and-deployment-model.md)):
+the backend owns data and business logic, and the clients only talk to the API.
 
 | Aspect | State |
 | --- | --- |
-| Purpose of the system | Open decision (see OD-1). |
-| Scope and boundaries | Open decision (see OD-1). |
-| Target users | Open decision (see OD-2). |
-| Main components and responsibilities | Not yet defined. |
-| Component interfaces | Not yet defined. |
-| Data flows and external dependencies | Not yet defined. |
-| Deployment and runtime topology | Open decision (see OD-9). |
+| Purpose of the system | Help private individuals understand and explain their finances (understand -> explain -> act). See [ADR 0001](adr/0001-product-scope-and-target-users.md). |
+| Scope and boundaries | First milestone: authentication, accounts, transactions, CSV import. See [ADR 0002](adr/0002-mvp-scope.md). |
+| Target users | Private individuals. See [ADR 0001](adr/0001-product-scope-and-target-users.md). |
+| Main components and responsibilities | Backend API, PostgreSQL, Redis, React frontend, Tauri desktop shell. See [ADR 0003](adr/0003-system-architecture-and-deployment-model.md), [ADR 0004](adr/0004-repository-structure-and-technology-stack.md). |
+| Component interfaces | HTTP/JSON between clients and backend; SQL between backend and PostgreSQL; Redis protocol between backend and Redis. |
+| Data flows and external dependencies | Clients -> API -> PostgreSQL. Redis for sessions, cache and realtime delivery. Further external dependencies remain an open decision. |
+| Deployment and runtime topology | Server-based model decided ([ADR 0003](adr/0003-system-architecture-and-deployment-model.md)); concrete environments and hosting remain open (OD-9). |
 
-## 4. Intended technology stack (provisional)
+## 4. Technology stack
 
-A provisional working stack was selected as the starting point for PAEONIA. It is
-**not a finalized decision**; exact versions, additional libraries and the
-database are open.
+The stack is fixed in
+[ADR 0004](adr/0004-repository-structure-and-technology-stack.md).
 
-| Area | Intended technology | State |
+| Area | Technology |
+| --- | --- |
+| Native/desktop client | Tauri 2 |
+| Frontend | React with TypeScript, Vite, Tailwind CSS, React Router |
+| Backend | Node.js with Fastify, TypeScript |
+| Database | PostgreSQL (driver `pg`, migration-based schema) |
+| Cache / realtime | Redis (`ioredis`) |
+| Package manager | pnpm (workspaces) |
+
+Exact dependency versions are pinned in each `package.json` and the lockfile.
+Additional libraries are recorded as their own ADRs when introduced.
+
+## 5. Repository layout
+
+The source is a pnpm workspace monorepo
+([ADR 0004](adr/0004-repository-structure-and-technology-stack.md)):
+
+| Project | Path | Responsibility |
 | --- | --- | --- |
-| Native/desktop client | Tauri | Provisional |
-| Frontend | React with TypeScript, Tailwind CSS | Provisional |
-| Backend | Node.js with Fastify | Provisional |
-| Package manager | pnpm | Provisional |
+| Backend API | `backend/` | HTTP API, business logic, persistence. |
+| Frontend | `frontend/` | React user interface. |
+| Desktop shell | `frontend/src-tauri/` | Tauri 2 native shell around the frontend. |
 
-## 5. Planned repository layout
+The archived `old/` directory is retained locally as reference only and is not part
+of the workspace.
 
-The source directory layout is project specific and MUST be documented here once
-it is defined. It is **not yet defined**. The repository currently contains only
-the project foundation (standards, agent governance, CI baseline, templates) and
-the archived `old/` directory.
+## 6. Decisions and open points
 
-## 6. Open decisions
+Significant decisions are recorded as Architecture Decision Records (ADRs) under
+[`adr/`](adr) before or together with the corresponding implementation. Decisions
+that are still open are listed afterwards and MUST NOT be treated as fixed.
 
-Every item below is unresolved. When an item is decided, it MUST be recorded as
-an Architecture Decision Record (ADR) under [`adr/`](adr) before or together with
-the corresponding implementation.
+### 6.1 Decided (ADRs)
+
+| ADR | Title | Resolves |
+| --- | --- | --- |
+| [0001](adr/0001-product-scope-and-target-users.md) | Product scope and target users | OD-1, OD-2 |
+| [0002](adr/0002-mvp-scope.md) | MVP scope (foundation first) | OD-3 |
+| [0003](adr/0003-system-architecture-and-deployment-model.md) | System architecture and deployment model | OD-7, OD-9 (model) |
+| [0004](adr/0004-repository-structure-and-technology-stack.md) | Repository structure and technology stack | OD-4, OD-5, OD-6 |
+
+### 6.2 Open decisions
 
 | ID | Topic | Notes |
 | --- | --- | --- |
-| OD-1 | Product purpose and scope | Defines the system overview. |
-| OD-2 | Target users and value proposition | Defines the short description and objective. |
-| OD-3 | Feature set / MVP scope | Defines the README feature section. |
-| OD-4 | Client framework details and targets | Tauri version, desktop/mobile targets. |
-| OD-5 | Frontend libraries | State management, routing, internationalization, styling details. |
-| OD-6 | Backend framework and runtime versions | Fastify / Node.js versions and modules. |
-| OD-7 | Database and persistence | Engine, schema management, migrations. |
-| OD-8 | Authentication and authorization model | Identities, sessions, roles, permissions. |
-| OD-9 | Deployment and hosting topology | Environments, distribution, update channel. |
-| OD-10 | Supported platforms and prerequisites | Operating systems and runtime requirements. |
+| OD-4 | Client framework details and targets | Tauri 2 and desktop-first are set ([ADR 0004](adr/0004-repository-structure-and-technology-stack.md)); mobile targets remain open. |
+| OD-5 | Frontend library details | React, Vite, Tailwind CSS and React Router are set ([ADR 0004](adr/0004-repository-structure-and-technology-stack.md)); state and data libraries remain open. |
+| OD-8 | Authentication and authorization model | Only email/password sessions exist so far; roles, multi-factor and identity linking remain open. |
+| OD-9 | Deployment and hosting topology | Server-based model decided ([ADR 0003](adr/0003-system-architecture-and-deployment-model.md)); concrete environments, distribution and update channel remain open. |
+| OD-10 | Supported platforms and prerequisites | Operating systems and runtime requirements remain open. |
 | OD-11 | Cryptography and data-protection requirements | Where relevant to the product. |
 | OD-12 | i18n / localization scope | Supported languages and default language. |
 | OD-13 | Dependency licensing | Third-party license review (see [dependency guidance](../development/dependency-and-open-source.md)). |
 | OD-14 | Release model and supported versions | Feeds [SECURITY.md](../../SECURITY.md). |
-| OD-15 | Handling of the archived `old/` directory | Retain, archive under `docs/archive/`, or remove - pending an explicit decision. |
 
-No ADR has been created yet because no architectural decision has been finalized.
+OD-15 (handling of the archived `old/` directory) is decided: the archived
+iterations are retained locally as reference only and excluded from the
+repository (see [ADR 0001](adr/0001-product-scope-and-target-users.md) and
+[`.gitignore`](../../.gitignore)).
 
 ## 7. Constraints and non-goals
 
-Constraints, risks and non-goals are **not yet defined** and will be recorded once
-the product objective (OD-1) is fixed.
+- Personal finance data is personal and confidential; handling MUST follow the
+  [security and privacy standard](../security/security-and-privacy.md) and the
+  [Agent Privacy rules](../../agents/PRIVACY.md).
+- The archived `old/` iterations are not a source of truth and are not ported.
+- The first milestone deliberately excludes the differentiating features
+  (financial memory, money leaks, goals); see [ADR 0002](adr/0002-mvp-scope.md).
+- Further constraints, risks and non-goals are recorded as the product matures.
 
 ## 8. Relationship to the standard
 

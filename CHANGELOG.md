@@ -39,6 +39,25 @@ is assigned until the first real release.
 - Central EpycSolutions Group support, contact and community channels
   (`SUPPORT.md`), referenced consistently from `README.md`, `SECURITY.md`,
   `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and the GitHub issue templates.
+- Architecture decision records establishing product scope, MVP scope, the
+  server-based system architecture and the repository/technology stack
+  (`docs/architecture/adr/0001`-`0004`).
+- pnpm workspace monorepo: root `package.json`, `pnpm-workspace.yaml`,
+  `pnpm-lock.yaml` and a shared ESLint flat configuration (`eslint.config.mjs`).
+- Backend service `@paeonia/backend`: Fastify HTTP API with a normalized
+  response envelope, PostgreSQL access layer, Redis client, SQL migration
+  runner, environment configuration, health/readiness endpoints, session-based
+  authentication (scrypt password hashing, HMAC-hashed session tokens), account
+  and transaction CRUD with derived balances, and idempotent CSV import.
+- Backend unit tests under `backend/test/` for configuration, crypto, CSV
+  parsing and request validation.
+- Frontend application `@paeonia/frontend`: Vite + React + TypeScript single
+  page app with Tailwind CSS, a typed API client, a session context, protected
+  routing and pages for login, registration, dashboard, accounts, transactions
+  and CSV import.
+- Local development infrastructure: `docker-compose.yml` (PostgreSQL and Redis)
+  and a documented `.env.example`.
+- CI stack job that lints, typechecks, builds and tests the Node workspace.
 
 ### Changed
 

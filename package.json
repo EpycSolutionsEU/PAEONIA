@@ -1,0 +1,28 @@
+{
+  "name": "paeonia",
+  "version": "0.0.0",
+  "private": true,
+  "description": "PAEONIA - a personal finance application for private individuals.",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @paeonia/backend --filter @paeonia/frontend dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @paeonia/backend test",
+    "lint": "eslint .",
+    "db:migrate": "pnpm --filter @paeonia/backend migrate",
+    "tauri": "pnpm --filter @paeonia/frontend tauri"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "typescript-eslint": "^8.74.0"
+  }
+}

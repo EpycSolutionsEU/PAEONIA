@@ -1,0 +1,249 @@
+// CSV parsing helpers for transaction import.
+//
+// The parser is intentionally small and dependency-free. It handles quoted
+// fields, escaped quotes, comma separators and CRLF/LF line endings, and maps a
+// flexible set of (German and English) column headers.
+//
+// All functions in this module are pure so they can be unit tested without a
+// database.
+
+export interface ParsedImportRow {
+  line: number
+  bookedAt: string
+  amount: string
+  description: string | null
+  counterparty: string | null
+  category: string | null
+}
+
+export interface ImportParseError {
+  line: number
+  message: string
+}
+
+export interface ParsedImport {
+  rows: ParsedImportRow[]
+  errors: ImportParseError[]
+}
+
+// Splits CSV text into rows of raw string fields.
+export function parseCsvRows(input: string): string[][] {
+  const text = input.replace(/^\uFEFF/, '')
+  const rows: string[][] = []
+  let row: string[] = []
+  let field = ''
+  let inQuotes = false
+  let index = 0
+
+  while (index < text.length) {
+    const char = text[index]
+    if (inQuotes) {
+      if (char === '"') {
+        if (text[index + 1] === '"') {
+          field += '"'
+          index += 2
+          continue
+        }
+        inQuotes = false
+        index += 1
+        continue
+      }
+      field += char
+      index += 1
+      continue
+    }
+    if (char === '"') {
+      inQuotes = true
+      index += 1
+      continue
+    }
+    if (char === ',') {
+      row.push(field)
+      field = ''
+      index += 1
+      continue
+    }
+    if (char === '\r') {
+      index += 1
+      continue
+    }
+    if (char === '\n') {
+      row.push(field)
+      rows.push(row)
+      row = []
+      field = ''
+      index += 1
+      continue
+    }
+    field += char
+    index += 1
+  }
+
+  // Flush the final field/row unless the input ended with a newline.
+  if (field.length > 0 || row.length > 0) {
+    row.push(field)
+    rows.push(row)
+  }
+
+  // Drop rows that contain no non-empty field (blank lines).
+  return rows.filter((candidate) => candidate.some((value) => value.trim() !== ''))
+}
+
+type FieldName = 'bookedAt' | 'amount' | 'description' | 'counterparty' | 'category'
+
+const HEADER_ALIASES: Record<FieldName, string[]> = {
+  bookedAt: [
+    'bookedat',
+    'date',
+    'datum',
+    'bookingdate',
+    'buchungstag',
+    'valuedate',
+    'wertstellung',
+    'transactiondate',
+  ],
+  amount: ['amount', 'betrag', 'value', 'wert', 'umsatz'],
+  description: ['description', 'beschreibung', 'text', 'verwendungszweck', 'purpose', 'details'],
+  counterparty: [
+    'counterparty',
+    'payee',
+    'empfaenger',
+    'beguenstigter',
+    'auftraggeber',
+    'name',
+  ],
+  category: ['category', 'kategorie'],
+}
+
+function normalizeHeader(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/ä/g, 'ae')
+    .replace(/ö/g, 'oe')
+    .replace(/ü/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .replace(/[^a-z0-9]/g, '')
+}
+
+function mapHeader(headerRow: string[]): Partial<Record<FieldName, number>> {
+  const normalized = headerRow.map(normalizeHeader)
+  const mapping: Partial<Record<FieldName, number>> = {}
+  for (const [field, aliases] of Object.entries(HEADER_ALIASES) as [FieldName, string[]][]) {
+    const position = normalized.findIndex((value) => aliases.includes(value))
+    if (position >= 0) {
+      mapping[field] = position
+    }
+  }
+  return mapping
+}
+
+// Parses a decimal amount in either German (`1.234,56`) or English (`1234.56`)
+// notation and returns it as a two-decimal string, or `null` when invalid.
+export function parseAmount(raw: string): string | null {
+  let value = raw.replace(/[^0-9.,+-]/g, '')
+  if (value === '' || value === '-' || value === '+' || value === '.' || value === ',') {
+    return null
+  }
+  const lastComma = value.lastIndexOf(',')
+  const lastDot = value.lastIndexOf('.')
+  if (lastComma >= 0 && lastDot >= 0) {
+    if (lastComma > lastDot) {
+      value = value.replace(/\./g, '').replace(',', '.')
+    } else {
+      value = value.replace(/,/g, '')
+    }
+  } else if (lastComma >= 0) {
+    value = value.replace(',', '.')
+  }
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed.toFixed(2) : null
+}
+
+function pad2(value: string): string {
+  return value.length === 1 ? `0${value}` : value
+}
+
+function isValidIsoDate(iso: string): boolean {
+  const parsed = new Date(`${iso}T00:00:00Z`)
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === iso
+}
+
+// Parses ISO (`YYYY-MM-DD`) and European (`DD.MM.YYYY`, `DD/MM/YYYY`,
+// `DD.MM.YY`) dates into an ISO date string, or `null` when invalid.
+export function parseDate(raw: string): string | null {
+  const value = raw.trim()
+  let match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  if (match) {
+    const iso = `${match[1]}-${match[2]}-${match[3]}`
+    return isValidIsoDate(iso) ? iso : null
+  }
+  match = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/.exec(value)
+  if (match) {
+    const iso = `${match[3]}-${pad2(match[2] ?? '')}-${pad2(match[1] ?? '')}`
+    return isValidIsoDate(iso) ? iso : null
+  }
+  match = /^(\d{1,2})[./](\d{1,2})[./](\d{2})$/.exec(value)
+  if (match) {
+    const iso = `20${match[3]}-${pad2(match[2] ?? '')}-${pad2(match[1] ?? '')}`
+    return isValidIsoDate(iso) ? iso : null
+  }
+  return null
+}
+
+function optionalField(row: string[], position: number | undefined): string | null {
+  if (position === undefined) return null
+  const value = row[position]?.trim() ?? ''
+  return value === '' ? null : value
+}
+
+// Parses CSV content into importable transaction rows plus per-line errors.
+// The first non-empty line is treated as the header row.
+export function parseTransactionCsv(content: string): ParsedImport {
+  const rows = parseCsvRows(content)
+  const errors: ImportParseError[] = []
+  const parsed: ParsedImportRow[] = []
+
+  if (rows.length === 0) {
+    return { rows: parsed, errors: [{ line: 0, message: 'The file is empty.' }] }
+  }
+
+  const headerRow = rows[0] ?? []
+  const mapping = mapHeader(headerRow)
+  if (mapping.bookedAt === undefined || mapping.amount === undefined) {
+    return {
+      rows: parsed,
+      errors: [
+        {
+          line: 1,
+          message: 'The header must contain a date column and an amount column.',
+        },
+      ],
+    }
+  }
+
+  for (let index = 1; index < rows.length; index += 1) {
+    const row = rows[index] ?? []
+    const line = index + 1
+    const bookedAt = parseDate(row[mapping.bookedAt] ?? '')
+    if (!bookedAt) {
+      errors.push({ line, message: 'The date is missing or has an unsupported format.' })
+      continue
+    }
+    const amount = parseAmount(row[mapping.amount] ?? '')
+    if (amount === null) {
+      errors.push({ line, message: 'The amount is missing or is not a valid number.' })
+      continue
+    }
+    parsed.push({
+      line,
+      bookedAt,
+      amount,
+      description: optionalField(row, mapping.description),
+      counterparty: optionalField(row, mapping.counterparty),
+      category: optionalField(row, mapping.category),
+    })
+  }
+
+  return { rows: parsed, errors }
+}
