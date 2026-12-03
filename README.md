@@ -208,6 +208,8 @@ See [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 See [SECURITY.md](SECURITY.md). Security vulnerabilities must never be reported
 through public issues or pull requests; use the private process described there.
+The supported-versions policy is documented there as well: no version is
+supported until the first release.
 
 ## 18. License
 

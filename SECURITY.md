@@ -64,15 +64,22 @@ put them at risk.
 ## Supported versions
 
 Only versions that are currently supported receive security updates. The exact
-support window is defined per project and must be documented here and in the
-project `README.md`.
+support window is defined per project and is documented here and in the
+project [README.md](README.md).
 
-| Version | Supported          |
-| ------- | ------------------ |
-| _tbd_   | _documented per project_ |
+PAEONIA has not published a release yet. No version is currently supported and
+no version number is assigned yet. The support window is finalized before the
+first public release and is tracked as open decision **OD-14** in the
+[architecture overview](docs/architecture/overview.md).
 
-If no supported version is documented yet, define it before the first public
-release. Do not invent version numbers.
+| Version                 | Supported |
+| ----------------------- | --------- |
+| No released version yet | -         |
+
+From the first release onwards, only the latest **Stable** release is supported
+unless a wider window is documented here. Pre-releases (Alpha, Beta) are not
+supported for production use. This baseline policy does not invent or predetermine
+any version number.
 
 ## Security report process
 
