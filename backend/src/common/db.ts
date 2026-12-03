@@ -5,6 +5,12 @@ import pg from 'pg'
 
 const { Pool } = pg
 
+// PostgreSQL `DATE` values are timezone-free calendar dates. The default pg
+// parser converts them to a JS Date at local midnight, which shifts the day
+// when the date is later serialized with toISOString() in a non-UTC timezone.
+// Return the raw `YYYY-MM-DD` string instead to keep the calendar date stable.
+pg.types.setTypeParser(1082, (value: string) => value)
+
 export type Db = pg.Pool
 export type DbClient = pg.PoolClient
 
