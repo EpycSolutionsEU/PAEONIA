@@ -93,3 +93,37 @@ export interface PublicTransaction {
   createdAt: string
   updatedAt: string
 }
+
+// Dashboard aggregation. Everything is derived from the accounts and
+// transactions on read, so the summary can never be stale.
+export interface PublicDashboardPeriod {
+  from: string
+  to: string
+  months: number
+}
+
+export interface PublicDashboardTotals {
+  income: string
+  expenses: string
+  net: string
+}
+
+export interface PublicDashboardMonth {
+  month: string
+  income: string
+  expenses: string
+  net: string
+}
+
+export interface PublicDashboardCategory {
+  category: string
+  total: string
+  count: number
+}
+
+export interface PublicDashboardSummary {
+  period: PublicDashboardPeriod
+  totals: PublicDashboardTotals
+  monthly: PublicDashboardMonth[]
+  categories: PublicDashboardCategory[]
+}

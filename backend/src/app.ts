@@ -21,6 +21,7 @@ import { registerAdminRoutes } from './admin/routes.js'
 import { registerAccountRoutes } from './accounts/routes.js'
 import { registerTransactionRoutes } from './transactions/routes.js'
 import { registerImportRoutes } from './import/routes.js'
+import { registerDashboardRoutes } from './dashboard/routes.js'
 
 export async function buildApp(dependencies: AppDependencies): Promise<FastifyInstance> {
   const { config } = dependencies
@@ -101,6 +102,7 @@ export async function buildApp(dependencies: AppDependencies): Promise<FastifyIn
   registerAccountRoutes(app, context)
   registerTransactionRoutes(app, context)
   registerImportRoutes(app, context)
+  registerDashboardRoutes(app, context)
 
   return app
 }
