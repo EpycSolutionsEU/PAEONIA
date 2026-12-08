@@ -9,6 +9,21 @@ export default {
     admin: 'Admin',
     ariaLabel: 'Hauptnavigation',
   },
+  dock: {
+    ariaLabel: 'Hauptnavigation',
+    home: 'Start',
+    accounts: 'Konten',
+    activity: 'Aktivität',
+    insights: 'Auswertungen',
+    cloud: 'Cloud',
+    profile: 'Profil',
+  },
+  sections: {
+    ariaLabel: 'Weitere Bereiche',
+    import: 'Transaktionen importieren',
+    profile: 'Profil und Einstellungen',
+    security: 'Sicherheit',
+  },
   logout: 'Abmelden',
   theme: {
     switchToLight: 'Zum hellen Design wechseln',
@@ -191,6 +206,48 @@ export default {
       failed: 'Fehlgeschlagen',
       errors: 'Fehler',
       line: 'Zeile {{line}}: {{message}}',
+    },
+  },
+  insights: {
+    title: 'Auswertungen',
+    subtitle: 'Wie sich dein Geld im gewählten Zeitraum entwickelt hat.',
+    periodLabel: 'Zeitraum',
+    periodMonths_one: '{{count}}M',
+    periodMonths_other: '{{count}}M',
+    noAccounts: 'Noch keine Konten',
+    noAccountsHint: 'Lege ein Konto und ein paar Buchungen an, dann erscheinen hier deine Auswertungen.',
+    addAccount: 'Konto hinzufügen',
+    table: {
+      title: 'Monatsübersicht',
+      description: 'Einnahmen, Ausgaben und Netto-Cashflow für jeden Monat im Zeitraum.',
+      month: 'Monat',
+      income: 'Einnahmen',
+      expenses: 'Ausgaben',
+      net: 'Netto',
+    },
+  },
+  cloud: {
+    title: 'Cloud-Synchronisierung',
+    subtitle: 'Führt deine Daten geräteübergreifend zusammen — sobald es sie gibt.',
+    status: {
+      title: 'Synchronisierungsstatus',
+      available: 'Verfügbar',
+      unavailable: 'Noch nicht verfügbar',
+      descriptionAvailable: 'Die Cloud-Synchronisierung ist für dein Konto aktiv.',
+      descriptionUnavailable:
+        'PAEONIA hat noch keinen Cloud-Dienst. Deine Daten bleiben auf dieser Installation und nichts wird irgendwohin hochgeladen.',
+      localFirst: 'Alles, was du erfasst, bleibt standardmäßig lokal und privat.',
+      noUpload:
+        'Keine Daten verlassen dieses Gerät, solange die Synchronisierung nicht wirklich existiert.',
+    },
+    preference: {
+      title: 'Deine Cloud-Einstellung',
+      description:
+        'Was du bei der Registrierung gewählt hast — gespeichert für den Tag, an dem es die Synchronisierung gibt.',
+      recorded: 'Gespeicherte Einstellung: {{state}}',
+      on: 'aktiviert',
+      off: 'deaktiviert',
+      manage: 'Im Profil verwalten',
     },
   },
 }
