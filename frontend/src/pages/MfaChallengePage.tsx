@@ -5,6 +5,7 @@
 // it is sent back to the sign-in page.
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { api, getErrorMessage } from '../lib/api'
 import type { SecondFactorMethod, TwoFactorMethod } from '../lib/api'
@@ -26,13 +27,15 @@ export interface MfaChallengeState {
   email: string
 }
 
-const METHOD_LABELS: Record<SecondFactorMethod, string> = {
-  totp: 'Authenticator app',
-  email: 'Email code',
-  backup: 'Backup code',
+// Maps each second factor to the resource key describing it.
+const METHOD_KEYS: Record<SecondFactorMethod, string> = {
+  totp: 'auth.mfa.methodTotp',
+  email: 'auth.mfa.methodEmail',
+  backup: 'auth.mfa.methodBackup',
 }
 
 export function MfaChallengePage() {
+  const { t } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
   const { completeAuthentication } = useSession()
@@ -44,7 +47,7 @@ export function MfaChallengePage() {
   const email = state?.email ?? ''
 
   const tabs: SecondFactorMethod[] = [...methods, 'backup']
-  const methodOptions = tabs.map((method) => ({ value: method, label: METHOD_LABELS[method] }))
+  const methodOptions = tabs.map((method) => ({ value: method, label: t(METHOD_KEYS[method]) }))
   const [activeMethod, setActiveMethod] = useState<SecondFactorMethod>(() => {
     if (methods.includes('totp')) return 'totp'
     if (methods.includes('email')) return 'email'
@@ -76,7 +79,7 @@ export function MfaChallengePage() {
     try {
       const { sentTo } = await api.sendTwoFactorEmail(challengeToken)
       setActiveMethod('email')
-      setEmailNotice(`We sent a 6-digit code to ${sentTo}.`)
+      setEmailNotice(t('auth.mfa.emailSent', { destination: sentTo }))
     } catch (cause) {
       setError(getErrorMessage(cause))
     } finally {
@@ -90,11 +93,7 @@ export function MfaChallengePage() {
 
     const value = activeMethod === 'backup' ? backupCode.trim() : code
     if (value.length < 6) {
-      setError(
-        activeMethod === 'backup'
-          ? 'Enter one of your backup codes.'
-          : 'Enter the 6-digit code from your second factor.',
-      )
+      setError(activeMethod === 'backup' ? t('auth.mfa.errorBackup') : t('auth.mfa.errorCode'))
       return
     }
 
@@ -133,11 +132,11 @@ export function MfaChallengePage() {
   return (
     <AuthLayout>
       <AuthCard
-        title="Two-factor authentication"
-        description="Confirm that it is really you to finish signing in."
+        title={t('auth.mfa.title')}
+        description={t('auth.mfa.description')}
         footer={
           <Link className="link" to="/login">
-            Use a different account
+            {t('auth.mfa.differentAccount')}
           </Link>
         }
       >
@@ -150,7 +149,7 @@ export function MfaChallengePage() {
                 loading={passkeyBusy}
                 onClick={() => void handlePasskey()}
               >
-                {passkeyBusy ? 'Waiting for your passkey…' : 'Use a passkey instead'}
+                {passkeyBusy ? t('auth.mfa.passkeyBusy') : t('auth.mfa.passkeySubmit')}
               </AuthButton>
               <AuthDivider />
             </>
@@ -159,7 +158,7 @@ export function MfaChallengePage() {
           <form className="space-y-4" onSubmit={handleSubmit} noValidate>
             {tabs.length > 1 && (
               <AuthMethodSelector
-                label="Authentication method"
+                label={t('auth.fields.authenticationMethod')}
                 options={methodOptions}
                 value={activeMethod}
                 onChange={selectMethod}
@@ -169,26 +168,28 @@ export function MfaChallengePage() {
 
             {activeMethod === 'backup' ? (
               <AuthInput
-                label="Backup code"
+                label={t('auth.fields.backupCode')}
                 name="backupCode"
                 autoComplete="one-time-code"
-                placeholder="XXXX-XXXX"
+                placeholder={t('auth.mfa.backupPlaceholder')}
                 autoFocus
                 value={backupCode}
                 onChange={(event) => setBackupCode(event.target.value)}
-                hint="Enter one of the single-use codes you saved when enabling two-factor authentication."
+                hint={t('auth.mfa.backupHint')}
               />
             ) : (
               <VerificationCodeInput
-                label={activeMethod === 'totp' ? 'Authenticator code' : 'Email code'}
+                label={
+                  activeMethod === 'totp'
+                    ? t('auth.fields.authenticatorCode')
+                    : t('auth.fields.emailCode')
+                }
                 value={code}
                 onChange={setCode}
                 autoFocus
                 disabled={submitting}
                 hint={
-                  activeMethod === 'totp'
-                    ? 'Enter the 6-digit code from your authenticator app.'
-                    : 'Enter the 6-digit code we emailed you.'
+                  activeMethod === 'totp' ? t('auth.mfa.codeTotpHint') : t('auth.mfa.codeEmailHint')
                 }
               />
             )}
@@ -202,7 +203,11 @@ export function MfaChallengePage() {
                   onClick={() => void handleSendEmail()}
                   className="btn btn-secondary btn-sm"
                 >
-                  {emailSending ? 'Sending…' : emailNotice === null ? 'Email me a code' : 'Resend code'}
+                  {emailSending
+                    ? t('auth.mfa.sending')
+                    : emailNotice === null
+                      ? t('auth.mfa.emailSend')
+                      : t('auth.mfa.emailResend')}
                 </button>
               </div>
             )}
@@ -210,7 +215,7 @@ export function MfaChallengePage() {
             {error !== null && <AuthFeedback variant="error">{error}</AuthFeedback>}
 
             <AuthButton loading={submitting}>
-              {submitting ? 'Verifying…' : 'Verify and continue'}
+              {submitting ? t('auth.mfa.submitting') : t('auth.mfa.submit')}
             </AuthButton>
           </form>
         </div>

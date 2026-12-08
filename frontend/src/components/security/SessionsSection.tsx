@@ -1,5 +1,6 @@
 // Active sessions and devices panel.
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { api, getErrorMessage } from '../../lib/api'
 import type { SessionDevice } from '../../lib/api'
@@ -8,24 +9,13 @@ import { AuthFeedback } from '../auth/AuthFeedback'
 import { AuthInput } from '../auth/AuthInput'
 import { SecuritySection } from './SecuritySection'
 
-// Turns a raw user-agent string into a short, human-readable device label.
-function describeDevice(userAgent: string | null): string {
-  if (userAgent === null || userAgent.length === 0) return 'Unknown device'
-  if (/iPhone/i.test(userAgent)) return 'iPhone'
-  if (/iPad/i.test(userAgent)) return 'iPad'
-  if (/Android/i.test(userAgent)) return 'Android device'
-  if (/Macintosh|Mac OS X/i.test(userAgent)) return 'Mac'
-  if (/Windows/i.test(userAgent)) return 'Windows PC'
-  if (/Linux/i.test(userAgent)) return 'Linux device'
-  return 'Unknown device'
-}
-
 function formatDate(value: string): string {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 
 export function SessionsSection() {
+  const { t } = useTranslation()
   const { logout } = useSession()
   const navigate = useNavigate()
   const [sessions, setSessions] = useState<SessionDevice[]>([])
@@ -35,6 +25,18 @@ export function SessionsSection() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editLabel, setEditLabel] = useState('')
+
+  // Turns a raw user-agent string into a short, human-readable device label.
+  function describeDevice(userAgent: string | null): string {
+    if (userAgent === null || userAgent.length === 0) return t('security.sessions.devices.unknown')
+    if (/iPhone/i.test(userAgent)) return t('security.sessions.devices.iphone')
+    if (/iPad/i.test(userAgent)) return t('security.sessions.devices.ipad')
+    if (/Android/i.test(userAgent)) return t('security.sessions.devices.android')
+    if (/Macintosh|Mac OS X/i.test(userAgent)) return t('security.sessions.devices.mac')
+    if (/Windows/i.test(userAgent)) return t('security.sessions.devices.windows')
+    if (/Linux/i.test(userAgent)) return t('security.sessions.devices.linux')
+    return t('security.sessions.devices.unknown')
+  }
 
   async function load(): Promise<void> {
     const result = await api.listSessions()
@@ -74,7 +76,7 @@ export function SessionsSection() {
   }
 
   async function revokeOne(session: SessionDevice): Promise<void> {
-    if (!window.confirm('Sign out this device?')) return
+    if (!window.confirm(t('security.sessions.signOutOneConfirm'))) return
     setError(null)
     setBusyId(session.id)
     try {
@@ -88,7 +90,7 @@ export function SessionsSection() {
   }
 
   async function signOutEverywhere(): Promise<void> {
-    if (!window.confirm('Sign out of every device, including this one?')) return
+    if (!window.confirm(t('security.sessions.signOutEverywhereConfirm'))) return
     setError(null)
     setBusy(true)
     try {
@@ -128,8 +130,8 @@ export function SessionsSection() {
 
   return (
     <SecuritySection
-      title="Active sessions and devices"
-      description="Review where your account is signed in and sign out anything you do not recognise."
+      title={t('security.sessions.title')}
+      description={t('security.sessions.description')}
       action={
         <div className="flex flex-wrap gap-2">
           <button
@@ -138,7 +140,7 @@ export function SessionsSection() {
             disabled={busy || otherCount === 0}
             onClick={() => void revokeOthers()}
           >
-            Sign out other devices
+            {t('security.sessions.signOutOthers')}
           </button>
           <button
             type="button"
@@ -146,7 +148,7 @@ export function SessionsSection() {
             disabled={busy}
             onClick={() => void signOutEverywhere()}
           >
-            Sign out everywhere
+            {t('security.sessions.signOutEverywhere')}
           </button>
         </div>
       }
@@ -155,9 +157,9 @@ export function SessionsSection() {
         {error !== null && <AuthFeedback variant="error">{error}</AuthFeedback>}
 
         {loading ? (
-          <p className="text-sm text-muted">Loading sessions…</p>
+          <p className="text-sm text-muted">{t('security.sessions.loading')}</p>
         ) : sessions.length === 0 ? (
-          <p className="text-sm text-muted">No active sessions.</p>
+          <p className="text-sm text-muted">{t('security.sessions.empty')}</p>
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {sessions.map((session) =>
@@ -165,7 +167,7 @@ export function SessionsSection() {
                 <li key={session.id} className="flex flex-wrap items-end gap-2 p-3">
                   <div className="min-w-[12rem] flex-1">
                     <AuthInput
-                      label="Device name"
+                      label={t('security.sessions.deviceName')}
                       name={`label-${session.id}`}
                       autoFocus
                       value={editLabel}
@@ -178,14 +180,14 @@ export function SessionsSection() {
                     disabled={busyId === session.id}
                     onClick={() => void saveRename(session.id)}
                   >
-                    Save
+                    {t('security.actions.save')}
                   </button>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
                     onClick={() => setEditingId(null)}
                   >
-                    Cancel
+                    {t('security.actions.cancel')}
                   </button>
                 </li>
               ) : (
@@ -193,13 +195,22 @@ export function SessionsSection() {
                   <div className="space-y-0.5">
                     <p className="flex items-center gap-2 text-sm font-medium text-foreground">
                       {session.label ?? describeDevice(session.userAgent)}
-                      {session.current && <span className="badge badge-success">This device</span>}
+                      {session.current && (
+                        <span className="badge badge-success">
+                          {t('security.sessions.thisDevice')}
+                        </span>
+                      )}
                     </p>
                     <p className="text-xs text-muted">
-                      {session.ipAddress ?? 'Unknown IP'}
-                      {` · Last active ${formatDate(session.lastSeenAt)}`}
+                      {(session.ipAddress ?? t('security.sessions.unknownIp')) +
+                        ' · ' +
+                        t('security.sessions.lastActive', {
+                          date: formatDate(session.lastSeenAt),
+                        })}
                     </p>
-                    <p className="text-xs text-subtle">{`Started ${formatDate(session.createdAt)}`}</p>
+                    <p className="text-xs text-subtle">
+                      {t('security.sessions.started', { date: formatDate(session.createdAt) })}
+                    </p>
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -207,7 +218,7 @@ export function SessionsSection() {
                       className="btn btn-secondary btn-sm"
                       onClick={() => startRename(session)}
                     >
-                      Rename
+                      {t('security.actions.rename')}
                     </button>
                     <button
                       type="button"
@@ -215,7 +226,7 @@ export function SessionsSection() {
                       disabled={session.current || busyId === session.id}
                       onClick={() => void revokeOne(session)}
                     >
-                      Sign out
+                      {t('security.sessions.signOut')}
                     </button>
                   </div>
                 </li>

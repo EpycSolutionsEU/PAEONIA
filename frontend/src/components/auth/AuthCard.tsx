@@ -14,17 +14,15 @@ interface AuthCardProps {
 export function AuthCard({ title, description, children, footer }: AuthCardProps) {
   return (
     <section className="auth-card">
-      <header className="mb-7 space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
-          {title}
-        </h1>
+      <header className="mb-3 space-y-1.5">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
         {description !== undefined && (
           <p className="text-sm leading-relaxed text-muted">{description}</p>
         )}
       </header>
       {children}
       {footer !== undefined && (
-        <div className="mt-7 border-t border-border pt-5 text-sm text-muted">{footer}</div>
+        <div className="mt-5 border-t border-border pt-4 text-sm text-muted">{footer}</div>
       )}
     </section>
   )

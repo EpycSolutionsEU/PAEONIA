@@ -1,6 +1,7 @@
 // Password change form for the account security area.
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { api, getErrorMessage } from '../../lib/api'
 import { MIN_PASSWORD_LENGTH } from '../../lib/validation'
 import { PasswordInput } from '../auth/PasswordInput'
@@ -15,6 +16,7 @@ interface FieldErrors {
 }
 
 export function PasswordSection() {
+  const { t } = useTranslation()
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -29,17 +31,19 @@ export function PasswordSection() {
 
     const nextErrors: FieldErrors = {}
     if (currentPassword.length === 0) {
-      nextErrors.currentPassword = 'Enter your current password.'
+      nextErrors.currentPassword = t('security.password.errors.currentRequired')
     }
     if (newPassword.length === 0) {
-      nextErrors.newPassword = 'Choose a new password.'
+      nextErrors.newPassword = t('security.password.errors.newRequired')
     } else if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      nextErrors.newPassword = `Use at least ${MIN_PASSWORD_LENGTH} characters.`
+      nextErrors.newPassword = t('security.password.errors.tooShort', {
+        count: MIN_PASSWORD_LENGTH,
+      })
     }
     if (confirm.length === 0) {
-      nextErrors.confirm = 'Repeat your new password.'
+      nextErrors.confirm = t('security.password.errors.confirmRequired')
     } else if (confirm !== newPassword) {
-      nextErrors.confirm = 'The passwords do not match.'
+      nextErrors.confirm = t('security.password.errors.mismatch')
     }
     setFieldErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
@@ -52,7 +56,7 @@ export function PasswordSection() {
       setCurrentPassword('')
       setNewPassword('')
       setConfirm('')
-      setSuccess('Your password has been changed. Other devices were signed out.')
+      setSuccess(t('security.password.success'))
     } catch (cause) {
       setError(getErrorMessage(cause))
     } finally {
@@ -62,12 +66,12 @@ export function PasswordSection() {
 
   return (
     <SecuritySection
-      title="Password"
-      description="Choose a strong password you do not reuse anywhere else."
+      title={t('security.password.title')}
+      description={t('security.password.description')}
     >
       <form className="space-y-4" onSubmit={handleSubmit} noValidate>
         <PasswordInput
-          label="Current password"
+          label={t('security.password.current')}
           name="currentPassword"
           autoComplete="current-password"
           required
@@ -77,19 +81,19 @@ export function PasswordSection() {
         />
         <div>
           <PasswordInput
-            label="New password"
+            label={t('security.password.new')}
             name="newPassword"
             autoComplete="new-password"
             required
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
             error={fieldErrors.newPassword}
-            hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+            hint={t('security.password.hint', { count: MIN_PASSWORD_LENGTH })}
           />
           <PasswordStrength password={newPassword} />
         </div>
         <PasswordInput
-          label="Confirm new password"
+          label={t('security.password.confirm')}
           name="confirmNewPassword"
           autoComplete="new-password"
           required
@@ -100,7 +104,7 @@ export function PasswordSection() {
         {error !== null && <AuthFeedback variant="error">{error}</AuthFeedback>}
         {success !== null && <AuthFeedback variant="success">{success}</AuthFeedback>}
         <button type="submit" disabled={submitting} className="btn btn-primary">
-          {submitting ? 'Updating…' : 'Change password'}
+          {submitting ? t('security.password.updating') : t('security.password.change')}
         </button>
       </form>
     </SecuritySection>

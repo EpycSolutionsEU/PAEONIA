@@ -1,6 +1,7 @@
 // Password field with a visibility toggle, built on AuthInput.
 import { useState } from 'react'
 import type { InputHTMLAttributes } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AuthInput } from './AuthInput'
 
 interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'type'> {
@@ -10,8 +11,9 @@ interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>,
 }
 
 export function PasswordInput({ label, hint, error, ...props }: PasswordInputProps) {
+  const { t } = useTranslation()
   const [visible, setVisible] = useState(false)
-  const toggleLabel = visible ? 'Hide password' : 'Show password'
+  const toggleLabel = visible ? t('auth.passwordToggle.hide') : t('auth.passwordToggle.show')
 
   return (
     <AuthInput

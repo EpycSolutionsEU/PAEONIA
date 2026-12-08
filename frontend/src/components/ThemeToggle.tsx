@@ -1,12 +1,14 @@
 // Button that switches between the light and dark theme.
 //
 // The icon reflects the theme that will be applied when it is pressed.
+import { useTranslation } from 'react-i18next'
 import { toggleTheme, useTheme } from '../lib/theme'
 
 export function ThemeToggle() {
+  const { t } = useTranslation()
   const theme = useTheme()
   const isDark = theme === 'dark'
-  const label = isDark ? 'Switch to light theme' : 'Switch to dark theme'
+  const label = isDark ? t('app.theme.switchToLight') : t('app.theme.switchToDark')
 
   return (
     <button type="button" onClick={toggleTheme} aria-label={label} title={label} className="icon-button">

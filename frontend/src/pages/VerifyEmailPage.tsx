@@ -4,6 +4,7 @@
 // sees the outcome. When a session exists the local user is refreshed so the
 // verified state is reflected immediately.
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, getErrorMessage } from '../lib/api'
 import { useSession } from '../session/SessionContext'
@@ -14,6 +15,7 @@ import { AuthStatus } from '../components/auth/AuthStatus'
 type Status = 'pending' | 'success' | 'error'
 
 export function VerifyEmailPage() {
+  const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const token = searchParams.get('token') ?? ''
   const { refresh } = useSession()
@@ -40,11 +42,11 @@ export function VerifyEmailPage() {
   if (status === 'pending') {
     return (
       <AuthLayout>
-        <AuthCard title="Email verification">
+        <AuthCard title={t('auth.verifyEmail.title')}>
           <AuthStatus
             variant="info"
-            title="Verifying your email…"
-            description="This only takes a moment."
+            title={t('auth.verifyEmail.verifyingTitle')}
+            description={t('auth.common.takesAMoment')}
           />
         </AuthCard>
       </AuthLayout>
@@ -53,29 +55,25 @@ export function VerifyEmailPage() {
 
   return (
     <AuthLayout>
-      <AuthCard title="Email verification">
+      <AuthCard title={t('auth.verifyEmail.title')}>
         {status === 'success' ? (
           <AuthStatus
             variant="success"
-            title="Email verified"
-            description="Thanks for confirming your address. Your account is fully activated."
+            title={t('auth.verifyEmail.successTitle')}
+            description={t('auth.verifyEmail.successDescription')}
           >
             <Link className="btn btn-primary btn-block" to="/">
-              Continue
+              {t('auth.common.continue')}
             </Link>
           </AuthStatus>
         ) : (
           <AuthStatus
             variant="error"
-            title="We could not verify this link"
-            description={
-              message.length > 0
-                ? message
-                : 'This link is incomplete, invalid or has expired. Request a new verification email from your account.'
-            }
+            title={t('auth.verifyEmail.errorTitle')}
+            description={message.length > 0 ? message : t('auth.verifyEmail.errorDescription')}
           >
             <Link className="link" to="/login">
-              Back to sign in
+              {t('auth.common.backToSignIn')}
             </Link>
           </AuthStatus>
         )}

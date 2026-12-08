@@ -1,6 +1,7 @@
 // Email address panel: shows the current address and starts an email change.
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { api, getErrorMessage } from '../../lib/api'
 import { isValidEmail } from '../../lib/validation'
 import { useSession } from '../../session/SessionContext'
@@ -10,6 +11,7 @@ import { AuthFeedback } from '../auth/AuthFeedback'
 import { SecuritySection } from './SecuritySection'
 
 export function EmailSection() {
+  const { t } = useTranslation()
   const { user } = useSession()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -22,11 +24,11 @@ export function EmailSection() {
     if (submitting) return
 
     if (!isValidEmail(email)) {
-      setError('Enter a valid email address.')
+      setError(t('security.email.errors.invalid'))
       return
     }
     if (password.length === 0) {
-      setError('Enter your password to confirm the change.')
+      setError(t('security.email.errors.passwordRequired'))
       return
     }
 
@@ -37,9 +39,7 @@ export function EmailSection() {
       const { pendingEmail } = await api.changeEmail({ email: email.trim(), password })
       setEmail('')
       setPassword('')
-      setSuccess(
-        `We sent a confirmation link to ${pendingEmail}. Open it to finish changing your email address.`,
-      )
+      setSuccess(t('security.email.success', { email: pendingEmail }))
     } catch (cause) {
       setError(getErrorMessage(cause))
     } finally {
@@ -49,20 +49,22 @@ export function EmailSection() {
 
   return (
     <SecuritySection
-      title="Email address"
-      description="Used to sign in and to receive security notifications."
+      title={t('security.email.title')}
+      description={t('security.email.description')}
     >
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-foreground">
         <span className="font-medium">{user?.email ?? '—'}</span>
         {user?.emailVerified ? (
-          <span className="badge badge-success">Verified</span>
+          <span className="badge badge-success">{t('security.email.verified')}</span>
         ) : (
-          <span className="badge bg-warning/15 text-warning">Unverified</span>
+          <span className="badge bg-warning/15 text-warning">
+            {t('security.email.unverified')}
+          </span>
         )}
       </div>
       <form className="space-y-4" onSubmit={handleSubmit} noValidate>
         <AuthInput
-          label="New email address"
+          label={t('security.email.newEmail')}
           type="email"
           name="newEmail"
           autoComplete="email"
@@ -70,7 +72,7 @@ export function EmailSection() {
           onChange={(event) => setEmail(event.target.value)}
         />
         <PasswordInput
-          label="Current password"
+          label={t('security.email.currentPassword')}
           name="confirmPassword"
           autoComplete="current-password"
           value={password}
@@ -79,7 +81,7 @@ export function EmailSection() {
         {error !== null && <AuthFeedback variant="error">{error}</AuthFeedback>}
         {success !== null && <AuthFeedback variant="success">{success}</AuthFeedback>}
         <button type="submit" disabled={submitting} className="btn btn-primary">
-          {submitting ? 'Sending…' : 'Send confirmation link'}
+          {submitting ? t('security.email.sending') : t('security.email.sendConfirm')}
         </button>
       </form>
     </SecuritySection>

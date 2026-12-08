@@ -1,5 +1,6 @@
 // Confirms a pending email address change from the link sent to the new inbox.
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, getErrorMessage } from '../lib/api'
 import { useSession } from '../session/SessionContext'
@@ -10,6 +11,7 @@ import { AuthStatus } from '../components/auth/AuthStatus'
 type Status = 'pending' | 'success' | 'error'
 
 export function ConfirmEmailPage() {
+  const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const token = searchParams.get('token') ?? ''
   const { refresh } = useSession()
@@ -38,11 +40,11 @@ export function ConfirmEmailPage() {
   if (status === 'pending') {
     return (
       <AuthLayout>
-        <AuthCard title="Confirm email change">
+        <AuthCard title={t('auth.confirmEmail.title')}>
           <AuthStatus
             variant="info"
-            title="Confirming your new email…"
-            description="This only takes a moment."
+            title={t('auth.confirmEmail.confirmingTitle')}
+            description={t('auth.common.takesAMoment')}
           />
         </AuthCard>
       </AuthLayout>
@@ -51,33 +53,29 @@ export function ConfirmEmailPage() {
 
   return (
     <AuthLayout>
-      <AuthCard title="Confirm email change">
+      <AuthCard title={t('auth.confirmEmail.title')}>
         {status === 'success' ? (
           <AuthStatus
             variant="success"
-            title="Email updated"
+            title={t('auth.confirmEmail.successTitle')}
             description={
               newEmail !== null
-                ? `Your account email is now ${newEmail}. You can keep using this address to sign in.`
-                : 'Your account email has been updated.'
+                ? t('auth.confirmEmail.successWithEmail', { email: newEmail })
+                : t('auth.confirmEmail.successGeneric')
             }
           >
             <Link className="btn btn-primary btn-block" to="/">
-              Continue
+              {t('auth.common.continue')}
             </Link>
           </AuthStatus>
         ) : (
           <AuthStatus
             variant="error"
-            title="We could not confirm this link"
-            description={
-              message.length > 0
-                ? message
-                : 'This link is incomplete, invalid or has expired. Start the email change again from your account settings.'
-            }
+            title={t('auth.confirmEmail.errorTitle')}
+            description={message.length > 0 ? message : t('auth.confirmEmail.errorDescription')}
           >
             <Link className="link" to="/login">
-              Back to sign in
+              {t('auth.common.backToSignIn')}
             </Link>
           </AuthStatus>
         )}

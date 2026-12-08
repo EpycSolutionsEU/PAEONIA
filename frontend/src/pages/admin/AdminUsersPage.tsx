@@ -4,10 +4,13 @@
 // prevents removing the last administrator, so the UI does not need to.
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { api, getErrorMessage } from '../../lib/api'
 import type { AdminRole, AdminUser } from '../../lib/api'
+import { Select } from '../../components/ui/Select'
 
 export function AdminUsersPage() {
+  const { t } = useTranslation()
   const [users, setUsers] = useState<AdminUser[]>([])
   const [roles, setRoles] = useState<AdminRole[]>([])
   const [search, setSearch] = useState('')
@@ -90,13 +93,13 @@ export function AdminUsersPage() {
         <input
           className="input max-w-sm"
           type="search"
-          placeholder="Search by email or name"
-          aria-label="Search users"
+          placeholder={t('admin.users.searchPlaceholder')}
+          aria-label={t('admin.users.searchAriaLabel')}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
         <button type="submit" className="btn btn-secondary" disabled={busy}>
-          Search
+          {t('admin.users.search')}
         </button>
       </form>
 
@@ -107,9 +110,9 @@ export function AdminUsersPage() {
       )}
 
       {loading ? (
-        <p className="text-muted">Loading users…</p>
+        <p className="text-muted">{t('admin.users.loading')}</p>
       ) : users.length === 0 ? (
-        <p className="text-muted">No users found.</p>
+        <p className="text-muted">{t('admin.users.empty')}</p>
       ) : (
         <div className="space-y-4">
           {users.map((user) => (
@@ -118,38 +121,33 @@ export function AdminUsersPage() {
                 <div>
                   <h2 className="text-base font-semibold text-foreground">{user.email}</h2>
                   <p className="text-sm text-muted">
-                    {user.displayName ?? 'No display name'} ·{' '}
-                    {user.emailVerified ? 'Email verified' : 'Email unverified'}
+                    {user.displayName ?? t('admin.users.noDisplayName')} ·{' '}
+                    {user.emailVerified
+                      ? t('admin.users.emailVerified')
+                      : t('admin.users.emailUnverified')}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <select
-                    className="input w-auto"
-                    aria-label={`Role to grant to ${user.email}`}
+                  <Select
+                    className="w-auto"
+                    aria-label={t('admin.users.roleToGrantAriaLabel', { email: user.email })}
                     value={pendingRole[user.id] ?? roles[0]?.key ?? ''}
-                    onChange={(event) =>
-                      setPendingRole({ ...pendingRole, [user.id]: event.target.value })
-                    }
-                  >
-                    {roles.map((role) => (
-                      <option key={role.id} value={role.key}>
-                        {role.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(value) => setPendingRole({ ...pendingRole, [user.id]: value })}
+                    options={roles.map((role) => ({ value: role.key, label: role.name }))}
+                  />
                   <button
                     type="button"
                     className="btn btn-primary btn-sm"
                     disabled={busy || roles.length === 0}
                     onClick={() => void handleGrant(user)}
                   >
-                    Grant
+                    {t('admin.users.grant')}
                   </button>
                 </div>
               </header>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {user.roles.length === 0 ? (
-                  <span className="text-xs text-subtle">No roles</span>
+                  <span className="text-xs text-subtle">{t('admin.users.noRoles')}</span>
                 ) : (
                   user.roles.map((role) => (
                     <span key={role.id} className="badge badge-neutral gap-2">
@@ -157,7 +155,10 @@ export function AdminUsersPage() {
                       <button
                         type="button"
                         className="text-muted hover:text-danger"
-                        aria-label={`Revoke ${role.name} from ${user.email}`}
+                        aria-label={t('admin.users.revokeAriaLabel', {
+                          role: role.name,
+                          email: user.email,
+                        })}
                         disabled={busy}
                         onClick={() => void handleRevoke(user, role.id)}
                       >

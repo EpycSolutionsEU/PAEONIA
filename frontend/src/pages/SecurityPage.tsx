@@ -1,5 +1,6 @@
 // Account security hub: password, email, two-factor, passkeys and sessions.
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { api, getErrorMessage } from '../lib/api'
 import { useSession } from '../session/SessionContext'
 import { EmailSection } from '../components/security/EmailSection'
@@ -10,6 +11,7 @@ import { SessionsSection } from '../components/security/SessionsSection'
 import { TwoFactorSection } from '../components/security/TwoFactorSection'
 
 export function SecurityPage() {
+  const { t } = useTranslation()
   const { user, refresh } = useSession()
   const [resending, setResending] = useState(false)
   const [resent, setResent] = useState<string | null>(null)
@@ -23,10 +25,10 @@ export function SecurityPage() {
     try {
       const result = await api.resendVerification()
       if (result.alreadyVerified) {
-        setResent('Your email address is already verified.')
+        setResent(t('security.page.verify.alreadyVerified'))
         await refresh()
       } else {
-        setResent('Verification email sent — check your inbox.')
+        setResent(t('security.page.verify.sent'))
       }
     } catch (cause) {
       setResendError(getErrorMessage(cause))
@@ -38,18 +40,18 @@ export function SecurityPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-foreground">Security</h1>
-        <p className="mt-1 text-sm text-muted">
-          Manage how you sign in and keep your account safe.
-        </p>
+        <h1 className="text-2xl font-semibold text-foreground">{t('security.page.title')}</h1>
+        <p className="mt-1 text-sm text-muted">{t('security.page.subtitle')}</p>
       </div>
 
       {user !== null && !user.emailVerified && (
         <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
           <div className="space-y-1">
-            <p className="text-sm font-medium text-foreground">Verify your email address</p>
+            <p className="text-sm font-medium text-foreground">
+              {t('security.page.verify.title')}
+            </p>
             <p className="text-sm text-muted">
-              Confirm {user.email} to unlock all account features.
+              {t('security.page.verify.description', { email: user.email })}
             </p>
             {resendError !== null && <p className="field-error">{resendError}</p>}
             {resent !== null && <p className="field-hint text-success">{resent}</p>}
@@ -60,7 +62,7 @@ export function SecurityPage() {
             disabled={resending}
             onClick={() => void handleResend()}
           >
-            {resending ? 'Sending…' : 'Resend verification email'}
+            {resending ? t('security.page.verify.resending') : t('security.page.verify.resend')}
           </button>
         </div>
       )}

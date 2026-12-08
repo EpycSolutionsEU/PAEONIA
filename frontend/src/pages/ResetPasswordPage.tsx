@@ -1,6 +1,7 @@
 // Public page to set a new password from a reset link.
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, getErrorMessage } from '../lib/api'
 import { MIN_PASSWORD_LENGTH } from '../lib/validation'
@@ -18,6 +19,7 @@ interface FieldErrors {
 }
 
 export function ResetPasswordPage() {
+  const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const token = searchParams.get('token') ?? ''
   const [password, setPassword] = useState('')
@@ -33,14 +35,14 @@ export function ResetPasswordPage() {
 
     const nextErrors: FieldErrors = {}
     if (password.length === 0) {
-      nextErrors.password = 'Choose a new password.'
+      nextErrors.password = t('auth.errors.newPasswordChoose')
     } else if (password.length < MIN_PASSWORD_LENGTH) {
-      nextErrors.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`
+      nextErrors.password = t('auth.errors.passwordMin', { count: MIN_PASSWORD_LENGTH })
     }
     if (confirm.length === 0) {
-      nextErrors.confirm = 'Repeat your new password.'
+      nextErrors.confirm = t('auth.errors.newPasswordRepeat')
     } else if (confirm !== password) {
-      nextErrors.confirm = 'The passwords do not match.'
+      nextErrors.confirm = t('auth.errors.passwordsDoNotMatch')
     }
     setFieldErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
@@ -60,14 +62,14 @@ export function ResetPasswordPage() {
   if (token.length === 0) {
     return (
       <AuthLayout>
-        <AuthCard title="Reset link required">
+        <AuthCard title={t('auth.resetPassword.missingTokenTitle')}>
           <AuthStatus
             variant="error"
-            title="This link is incomplete"
-            description="The reset link is missing its token. Request a new link to continue."
+            title={t('auth.resetPassword.incompleteTitle')}
+            description={t('auth.resetPassword.incompleteDescription')}
           >
             <Link className="link" to="/forgot-password">
-              Request a new link
+              {t('auth.resetPassword.requestNewLink')}
             </Link>
           </AuthStatus>
         </AuthCard>
@@ -78,29 +80,29 @@ export function ResetPasswordPage() {
   return (
     <AuthLayout>
       <AuthCard
-        title={done ? 'Password updated' : 'Choose a new password'}
-        description={done ? undefined : 'Pick a strong password you have not used before.'}
+        title={done ? t('auth.resetPassword.doneTitle') : t('auth.resetPassword.title')}
+        description={done ? undefined : t('auth.resetPassword.description')}
         footer={
           <Link className="link" to="/login">
-            Back to sign in
+            {t('auth.common.backToSignIn')}
           </Link>
         }
       >
         {done ? (
           <AuthStatus
             variant="success"
-            title="Your password has been reset"
-            description="All other sessions were signed out. You can now sign in with your new password."
+            title={t('auth.resetPassword.doneStatusTitle')}
+            description={t('auth.resetPassword.doneStatusDescription')}
           >
             <Link className="btn btn-primary btn-block" to="/login">
-              Sign in
+              {t('auth.common.signIn')}
             </Link>
           </AuthStatus>
         ) : (
           <form className="space-y-4" onSubmit={handleSubmit} noValidate>
             <div>
               <PasswordInput
-                label="New password"
+                label={t('auth.fields.newPassword')}
                 name="password"
                 autoComplete="new-password"
                 required
@@ -108,12 +110,12 @@ export function ResetPasswordPage() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 error={fieldErrors.password}
-                hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+                hint={t('auth.hints.passwordMin', { count: MIN_PASSWORD_LENGTH })}
               />
               <PasswordStrength password={password} />
             </div>
             <PasswordInput
-              label="Confirm new password"
+              label={t('auth.fields.confirmNewPassword')}
               name="confirm"
               autoComplete="new-password"
               required
@@ -123,7 +125,7 @@ export function ResetPasswordPage() {
             />
             {error !== null && <AuthFeedback variant="error">{error}</AuthFeedback>}
             <AuthButton loading={submitting}>
-              {submitting ? 'Updating password…' : 'Update password'}
+              {submitting ? t('auth.resetPassword.submitting') : t('auth.resetPassword.submit')}
             </AuthButton>
           </form>
         )}

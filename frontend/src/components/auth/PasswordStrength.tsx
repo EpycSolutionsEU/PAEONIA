@@ -1,14 +1,16 @@
 // Visual strength meter for a new password.
 //
 // It only reports a status level; the real enforcement stays on the backend.
+import { useTranslation } from 'react-i18next'
+
 interface PasswordStrengthProps {
   password: string
 }
 
-const LEVELS = [
-  { label: 'Weak', barClass: 'bg-danger', textClass: 'text-danger' },
-  { label: 'Fair', barClass: 'bg-warning', textClass: 'text-warning' },
-  { label: 'Strong', barClass: 'bg-success', textClass: 'text-success' },
+const LEVEL_STYLES = [
+  { barClass: 'bg-danger', textClass: 'text-danger' },
+  { barClass: 'bg-warning', textClass: 'text-warning' },
+  { barClass: 'bg-success', textClass: 'text-success' },
 ] as const
 
 function levelIndex(password: string): 0 | 1 | 2 {
@@ -24,12 +26,19 @@ function levelIndex(password: string): 0 | 1 | 2 {
 }
 
 export function PasswordStrength({ password }: PasswordStrengthProps) {
+  const { t } = useTranslation()
+
   if (password.length === 0) {
     return null
   }
 
   const index = levelIndex(password)
-  const level = LEVELS[index]
+  const level = LEVEL_STYLES[index]
+  const labels = [
+    t('auth.passwordStrength.weak'),
+    t('auth.passwordStrength.fair'),
+    t('auth.passwordStrength.strong'),
+  ] as const
 
   return (
     <div className="mt-2" aria-live="polite">
@@ -42,7 +51,7 @@ export function PasswordStrength({ password }: PasswordStrengthProps) {
         ))}
       </div>
       <p className={`mt-1 text-xs font-medium ${level.textClass}`}>
-        Password strength: {level.label}
+        {t('auth.passwordStrength.label', { level: labels[index] })}
       </p>
     </div>
   )

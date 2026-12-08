@@ -1,5 +1,6 @@
 // Passkeys (WebAuthn) panel: list, add, rename and remove credentials.
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { api, getErrorMessage } from '../../lib/api'
 import type { Passkey } from '../../lib/api'
 import { addPasskey, webAuthnSupported } from '../../lib/passkeys'
@@ -12,15 +13,8 @@ function formatDate(value: string): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 
-function describe(passkey: Passkey): string {
-  const parts: string[] = []
-  if (passkey.deviceType === 'singleDevice') parts.push('Single device')
-  else if (passkey.deviceType === 'multiDevice') parts.push('Synced')
-  if (passkey.backedUp) parts.push('Backed up')
-  return parts.join(' · ')
-}
-
 export function PasskeysSection() {
+  const { t } = useTranslation()
   const supported = webAuthnSupported()
   const [passkeys, setPasskeys] = useState<Passkey[]>([])
   const [loading, setLoading] = useState(true)
@@ -30,6 +24,14 @@ export function PasskeysSection() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
+
+  function describe(passkey: Passkey): string {
+    const parts: string[] = []
+    if (passkey.deviceType === 'singleDevice') parts.push(t('security.passkeys.deviceSingle'))
+    else if (passkey.deviceType === 'multiDevice') parts.push(t('security.passkeys.deviceSynced'))
+    if (passkey.backedUp) parts.push(t('security.passkeys.backedUp'))
+    return parts.join(' · ')
+  }
 
   useEffect(() => {
     let active = true
@@ -88,8 +90,8 @@ export function PasskeysSection() {
   }
 
   async function handleDelete(passkey: Passkey): Promise<void> {
-    const label = passkey.name ?? 'this passkey'
-    if (!window.confirm(`Remove ${label}? You will no longer be able to sign in with it.`)) return
+    const label = passkey.name ?? t('security.passkeys.thisPasskey')
+    if (!window.confirm(t('security.passkeys.removeConfirm', { name: label }))) return
     setError(null)
     setBusyId(passkey.id)
     try {
@@ -104,17 +106,17 @@ export function PasskeysSection() {
 
   return (
     <SecuritySection
-      title="Passkeys"
-      description="Sign in without a password using the biometrics or security key on your device."
+      title={t('security.passkeys.title')}
+      description={t('security.passkeys.description')}
     >
       <div className="space-y-4">
         {supported ? (
           <div className="flex flex-wrap items-end gap-2">
             <div className="min-w-[12rem] flex-1">
               <AuthInput
-                label="Passkey name"
+                label={t('security.passkeys.name')}
                 name="passkeyName"
-                placeholder="e.g. MacBook Pro"
+                placeholder={t('security.passkeys.namePlaceholder')}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
               />
@@ -125,21 +127,19 @@ export function PasskeysSection() {
               disabled={adding}
               onClick={() => void handleAdd()}
             >
-              {adding ? 'Waiting for your device…' : 'Add a passkey'}
+              {adding ? t('security.passkeys.waiting') : t('security.passkeys.add')}
             </button>
           </div>
         ) : (
-          <AuthFeedback variant="info">
-            This browser does not support passkeys, so they cannot be used here.
-          </AuthFeedback>
+          <AuthFeedback variant="info">{t('security.passkeys.unsupported')}</AuthFeedback>
         )}
 
         {error !== null && <AuthFeedback variant="error">{error}</AuthFeedback>}
 
         {loading ? (
-          <p className="text-sm text-muted">Loading passkeys…</p>
+          <p className="text-sm text-muted">{t('security.passkeys.loading')}</p>
         ) : passkeys.length === 0 ? (
-          <p className="text-sm text-muted">No passkeys yet.</p>
+          <p className="text-sm text-muted">{t('security.passkeys.empty')}</p>
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {passkeys.map((passkey) =>
@@ -147,7 +147,7 @@ export function PasskeysSection() {
                 <li key={passkey.id} className="flex flex-wrap items-end gap-2 p-3">
                   <div className="min-w-[12rem] flex-1">
                     <AuthInput
-                      label="Passkey name"
+                      label={t('security.passkeys.name')}
                       name={`rename-${passkey.id}`}
                       autoFocus
                       value={editName}
@@ -160,26 +160,28 @@ export function PasskeysSection() {
                     disabled={busyId === passkey.id}
                     onClick={() => void saveRename(passkey.id)}
                   >
-                    Save
+                    {t('security.actions.save')}
                   </button>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
                     onClick={() => setEditingId(null)}
                   >
-                    Cancel
+                    {t('security.actions.cancel')}
                   </button>
                 </li>
               ) : (
                 <li key={passkey.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
                   <div className="space-y-0.5">
                     <p className="text-sm font-medium text-foreground">
-                      {passkey.name ?? 'Unnamed passkey'}
+                      {passkey.name ?? t('security.passkeys.unnamed')}
                     </p>
                     <p className="text-xs text-muted">
-                      {describe(passkey) || 'Passkey'}
-                      {` · Added ${formatDate(passkey.createdAt)}`}
-                      {passkey.lastUsedAt !== null && ` · Last used ${formatDate(passkey.lastUsedAt)}`}
+                      {describe(passkey) || t('security.passkeys.fallback')}
+                      {' · '}
+                      {t('security.passkeys.added', { date: formatDate(passkey.createdAt) })}
+                      {passkey.lastUsedAt !== null &&
+                        ' · ' + t('security.passkeys.lastUsed', { date: formatDate(passkey.lastUsedAt) })}
                     </p>
                   </div>
                   <div className="flex gap-2">
@@ -188,7 +190,7 @@ export function PasskeysSection() {
                       className="btn btn-secondary btn-sm"
                       onClick={() => startRename(passkey)}
                     >
-                      Rename
+                      {t('security.actions.rename')}
                     </button>
                     <button
                       type="button"
@@ -196,7 +198,7 @@ export function PasskeysSection() {
                       disabled={busyId === passkey.id}
                       onClick={() => void handleDelete(passkey)}
                     >
-                      Remove
+                      {t('security.passkeys.remove')}
                     </button>
                   </div>
                 </li>

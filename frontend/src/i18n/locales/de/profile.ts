@@ -1,0 +1,75 @@
+// German profile and account resources. Mirrors the structure of the English
+// module exactly.
+export default {
+  fields: {
+    displayName: 'Anzeigename',
+    displayNameHint:
+      'Wird in deinem gesamten Arbeitsbereich angezeigt. Bleibt von deinem Namen getrennt.',
+    firstName: 'Vorname',
+    lastName: 'Nachname',
+    country: 'Land oder Region',
+    currency: 'Währung',
+    language: 'Bevorzugte Sprache',
+    timezone: 'Zeitzone',
+    timezoneHint: 'Von deinem Gerät erkannt — bei Bedarf anpassen.',
+    notSet: 'Nicht festgelegt',
+  },
+  page: {
+    title: 'Kontoeinstellungen',
+    subtitle: 'Verwalte deine persönlichen Angaben und wie PAEONIA für dich arbeiten soll.',
+    loading: 'Dein Konto wird geladen…',
+    profileSectionTitle: 'Persönliches Profil',
+    profileSectionDescription:
+      'Deine Stammdaten. Der Anzeigename ist das, was andere in deinem Arbeitsbereich sehen; die übrigen Angaben personalisieren PAEONIA.',
+    profileSaved: 'Dein Profil wurde gespeichert.',
+    saveProfile: 'Profil speichern',
+    saving: 'Wird gespeichert…',
+    cloudSectionTitle: 'Cloud-Einstellungen',
+    cloudSectionDescription:
+      'Dein Konto ist immer lokal nutzbar. Die Cloud-Synchronisierung ist eine separate, zukünftige Funktion und noch nicht aktiv.',
+    cloudSaved: 'Deine Cloud-Einstellungen wurden gespeichert.',
+    savePreferences: 'Einstellungen speichern',
+  },
+  cloud: {
+    availableNote: 'Die Cloud-Synchronisierung hält deine Daten auf allen Geräten auf dem gleichen Stand.',
+    unavailableNote:
+      'Die Cloud-Synchronisierung ist noch nicht verfügbar. PAEONIA läuft vorerst vollständig mit lokalen Daten; deine Auswahl hält nur fest, was du später verwenden möchtest, und lädt nichts hoch.',
+    enableSyncLabel: 'Cloud-Synchronisierung aktivieren',
+    enableSyncDescriptionAvailable: 'Synchronisiere deine Konten und Transaktionen über all deine Geräte.',
+    enableSyncDescriptionUnavailable:
+      'Lass uns wissen, dass du interessiert bist, sobald die Synchronisierung verfügbar ist.',
+    multiDeviceLabel: 'Über mehrere Geräte synchronisieren',
+    multiDeviceDescriptionOn: 'Nutze dieselben Daten auf jedem Gerät, auf dem du dich anmeldest.',
+    multiDeviceDescriptionOff: 'Aktiviere zuerst die Cloud-Synchronisierung.',
+  },
+  accountTypes: {
+    checking: 'Girokonto',
+    savings: 'Sparkonto',
+    cash: 'Bargeld',
+    credit: 'Kreditkarte',
+    investment: 'Investment',
+    other: 'Sonstiges',
+  },
+  accounts: {
+    title: 'Konten',
+    name: 'Name',
+    type: 'Typ',
+    currency: 'Währung',
+    openingBalance: 'Anfangssaldo',
+    createAccount: 'Konto anlegen',
+    creating: 'Wird erstellt...',
+    loading: 'Konten werden geladen...',
+    empty: 'Noch keine Konten. Lege oben dein erstes Konto an.',
+    balance: 'Saldo',
+    status: 'Status',
+    actions: 'Aktionen',
+    archived: 'Archiviert',
+    active: 'Aktiv',
+    accountTypeAriaLabel: 'Kontotyp',
+    edit: 'Bearbeiten',
+    save: 'Speichern',
+    cancel: 'Abbrechen',
+    delete: 'Löschen',
+    deleteConfirm: 'Konto "{{name}}" löschen? Das kann nicht rückgängig gemacht werden.',
+  },
+}

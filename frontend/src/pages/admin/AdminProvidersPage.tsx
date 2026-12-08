@@ -4,6 +4,7 @@
 // backend and never returned, so an empty secret field means "leave unchanged".
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { api, getErrorMessage } from '../../lib/api'
 import type {
   AdminProvider,
@@ -12,6 +13,7 @@ import type {
   ProviderPreset,
   UpdateProviderInput,
 } from '../../lib/api'
+import { Select } from '../../components/ui/Select'
 
 interface ProviderForm {
   kind: ProviderKind
@@ -42,6 +44,7 @@ const EMPTY_FORM: ProviderForm = {
 }
 
 export function AdminProvidersPage() {
+  const { t } = useTranslation()
   const [providers, setProviders] = useState<AdminProvider[]>([])
   const [presets, setPresets] = useState<ProviderPreset[]>([])
   const [loading, setLoading] = useState(true)
@@ -151,7 +154,9 @@ export function AdminProvidersPage() {
   }
 
   async function handleDelete(provider: AdminProvider): Promise<void> {
-    const confirmed = window.confirm(`Delete the provider "${provider.displayName}"?`)
+    const confirmed = window.confirm(
+      t('admin.providers.confirmDelete', { name: provider.displayName }),
+    )
     if (!confirmed) return
     setError(null)
     setBusy(true)
@@ -170,30 +175,24 @@ export function AdminProvidersPage() {
     <div>
       <form className="card mb-8 space-y-4 p-6" onSubmit={handleSubmit}>
         <h2 className="text-sm font-semibold uppercase text-muted">
-          {editingId === null ? 'Add a provider' : 'Edit provider'}
+          {editingId === null ? t('admin.providers.addTitle') : t('admin.providers.editTitle')}
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label className="label" htmlFor="provider-kind">
-              Type
+              {t('admin.providers.fields.type')}
             </label>
-            <select
+            <Select
               id="provider-kind"
-              className="input"
               value={form.kind}
               disabled={editingId !== null}
-              onChange={(event) => applyPreset(event.target.value as ProviderKind)}
-            >
-              {presets.map((preset) => (
-                <option key={preset.kind} value={preset.kind}>
-                  {preset.label}
-                </option>
-              ))}
-            </select>
+              onChange={(value) => applyPreset(value as ProviderKind)}
+              options={presets.map((preset) => ({ value: preset.kind, label: preset.label }))}
+            />
           </div>
           <div>
             <label className="label" htmlFor="provider-slug">
-              Slug
+              {t('admin.providers.fields.slug')}
             </label>
             <input
               id="provider-slug"
@@ -201,28 +200,28 @@ export function AdminProvidersPage() {
               type="text"
               required
               disabled={editingId !== null}
-              placeholder="google"
+              placeholder={t('admin.providers.fields.slugPlaceholder')}
               value={form.slug}
               onChange={(event) => setForm({ ...form, slug: event.target.value })}
             />
           </div>
           <div>
             <label className="label" htmlFor="provider-name">
-              Display name
+              {t('admin.providers.fields.displayName')}
             </label>
             <input
               id="provider-name"
               className="input"
               type="text"
               required
-              placeholder="Google"
+              placeholder={t('admin.providers.fields.displayNamePlaceholder')}
               value={form.displayName}
               onChange={(event) => setForm({ ...form, displayName: event.target.value })}
             />
           </div>
           <div>
             <label className="label" htmlFor="provider-client-id">
-              Client ID
+              {t('admin.providers.fields.clientId')}
             </label>
             <input
               id="provider-client-id"
@@ -235,21 +234,23 @@ export function AdminProvidersPage() {
           </div>
           <div>
             <label className="label" htmlFor="provider-client-secret">
-              Client secret
+              {t('admin.providers.fields.clientSecret')}
             </label>
             <input
               id="provider-client-secret"
               className="input"
               type="password"
               autoComplete="new-password"
-              placeholder={editingId === null ? '' : 'Leave blank to keep the current secret'}
+              placeholder={
+                editingId === null ? '' : t('admin.providers.fields.clientSecretKeepHint')
+              }
               value={form.clientSecret}
               onChange={(event) => setForm({ ...form, clientSecret: event.target.value })}
             />
           </div>
           <div>
             <label className="label" htmlFor="provider-scopes">
-              Scopes
+              {t('admin.providers.fields.scopes')}
             </label>
             <input
               id="provider-scopes"
@@ -261,7 +262,7 @@ export function AdminProvidersPage() {
           </div>
           <div className="sm:col-span-2">
             <label className="label" htmlFor="provider-auth-endpoint">
-              Authorization endpoint
+              {t('admin.providers.fields.authorizationEndpoint')}
             </label>
             <input
               id="provider-auth-endpoint"
@@ -274,7 +275,7 @@ export function AdminProvidersPage() {
           </div>
           <div>
             <label className="label" htmlFor="provider-token-endpoint">
-              Token endpoint
+              {t('admin.providers.fields.tokenEndpoint')}
             </label>
             <input
               id="provider-token-endpoint"
@@ -287,7 +288,7 @@ export function AdminProvidersPage() {
           </div>
           <div>
             <label className="label" htmlFor="provider-userinfo-endpoint">
-              Userinfo endpoint
+              {t('admin.providers.fields.userinfoEndpoint')}
             </label>
             <input
               id="provider-userinfo-endpoint"
@@ -299,7 +300,7 @@ export function AdminProvidersPage() {
           </div>
           <div>
             <label className="label" htmlFor="provider-issuer">
-              Issuer
+              {t('admin.providers.fields.issuer')}
             </label>
             <input
               id="provider-issuer"
@@ -317,7 +318,7 @@ export function AdminProvidersPage() {
                 checked={form.enabled}
                 onChange={(event) => setForm({ ...form, enabled: event.target.checked })}
               />
-              Enabled
+              {t('admin.providers.fields.enabled')}
             </label>
           </div>
         </div>
@@ -328,31 +329,31 @@ export function AdminProvidersPage() {
         )}
         <div className="flex gap-2">
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {editingId === null ? 'Add provider' : 'Save changes'}
+            {editingId === null ? t('admin.providers.add') : t('admin.providers.save')}
           </button>
           {editingId !== null && (
             <button type="button" className="btn btn-secondary" disabled={busy} onClick={resetForm}>
-              Cancel
+              {t('admin.providers.cancel')}
             </button>
           )}
         </div>
       </form>
 
       {loading ? (
-        <p className="text-muted">Loading providers…</p>
+        <p className="text-muted">{t('admin.providers.loading')}</p>
       ) : providers.length === 0 ? (
-        <p className="text-muted">No sign-in providers configured yet.</p>
+        <p className="text-muted">{t('admin.providers.empty')}</p>
       ) : (
         <div className="card overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-border bg-surface-muted text-xs uppercase text-muted">
               <tr>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Slug</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Secret</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3">{t('admin.providers.table.name')}</th>
+                <th className="px-4 py-3">{t('admin.providers.table.slug')}</th>
+                <th className="px-4 py-3">{t('admin.providers.table.type')}</th>
+                <th className="px-4 py-3">{t('admin.providers.table.secret')}</th>
+                <th className="px-4 py-3">{t('admin.providers.table.status')}</th>
+                <th className="px-4 py-3 text-right">{t('admin.providers.table.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -362,11 +363,15 @@ export function AdminProvidersPage() {
                   <td className="px-4 py-3 font-mono text-xs text-muted">{provider.slug}</td>
                   <td className="px-4 py-3 text-muted">{provider.kind}</td>
                   <td className="px-4 py-3 text-muted">
-                    {provider.hasClientSecret ? 'Set' : 'Missing'}
+                    {provider.hasClientSecret
+                      ? t('admin.providers.secretSet')
+                      : t('admin.providers.secretMissing')}
                   </td>
                   <td className="px-4 py-3">
                     <span className={`badge ${provider.enabled ? 'badge-success' : 'badge-neutral'}`}>
-                      {provider.enabled ? 'Enabled' : 'Disabled'}
+                      {provider.enabled
+                        ? t('admin.providers.enabled')
+                        : t('admin.providers.disabled')}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -376,7 +381,7 @@ export function AdminProvidersPage() {
                         className="btn btn-secondary btn-sm"
                         onClick={() => startEditing(provider)}
                       >
-                        Edit
+                        {t('admin.providers.edit')}
                       </button>
                       <button
                         type="button"
@@ -384,7 +389,7 @@ export function AdminProvidersPage() {
                         disabled={busy}
                         onClick={() => void handleDelete(provider)}
                       >
-                        Delete
+                        {t('admin.providers.delete')}
                       </button>
                     </div>
                   </td>

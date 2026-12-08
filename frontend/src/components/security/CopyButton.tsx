@@ -1,12 +1,14 @@
 // Copy-to-clipboard helper used for secrets and backup codes.
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface CopyButtonProps {
   value: string
   label?: string
 }
 
-export function CopyButton({ value, label = 'Copy' }: CopyButtonProps) {
+export function CopyButton({ value, label }: CopyButtonProps) {
+  const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
 
   async function handleCopy(): Promise<void> {
@@ -22,7 +24,7 @@ export function CopyButton({ value, label = 'Copy' }: CopyButtonProps) {
 
   return (
     <button type="button" onClick={() => void handleCopy()} className="btn btn-secondary btn-sm">
-      {copied ? 'Copied' : label}
+      {copied ? t('security.copyButton.copied') : (label ?? t('security.copyButton.copy'))}
     </button>
   )
 }

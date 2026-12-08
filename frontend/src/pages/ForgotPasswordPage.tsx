@@ -1,6 +1,7 @@
 // Public page to request a password reset link.
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { api, getErrorMessage } from '../lib/api'
 import { isValidEmail } from '../lib/validation'
@@ -12,6 +13,7 @@ import { AuthFeedback } from '../components/auth/AuthFeedback'
 import { AuthStatus } from '../components/auth/AuthStatus'
 
 export function ForgotPasswordPage() {
+  const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [fieldError, setFieldError] = useState<string | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
@@ -23,11 +25,11 @@ export function ForgotPasswordPage() {
     if (submitting) return
 
     if (email.trim().length === 0) {
-      setFieldError('Enter your email address.')
+      setFieldError(t('auth.errors.emailRequired'))
       return
     }
     if (!isValidEmail(email)) {
-      setFieldError('Enter a valid email address.')
+      setFieldError(t('auth.errors.emailInvalid'))
       return
     }
     setFieldError(undefined)
@@ -46,30 +48,28 @@ export function ForgotPasswordPage() {
   return (
     <AuthLayout>
       <AuthCard
-        title="Reset your password"
-        description={
-          sent ? undefined : 'Enter your email and we will send you a reset link.'
-        }
+        title={t('auth.forgotPassword.title')}
+        description={sent ? undefined : t('auth.forgotPassword.description')}
         footer={
           <Link className="link" to="/login">
-            Back to sign in
+            {t('auth.common.backToSignIn')}
           </Link>
         }
       >
         {sent ? (
           <AuthStatus
             variant="success"
-            title="Check your inbox"
-            description={`If an account exists for ${email.trim()}, a password reset link is on its way. The link expires shortly, so use it soon.`}
+            title={t('auth.forgotPassword.sentTitle')}
+            description={t('auth.forgotPassword.sentDescription', { email: email.trim() })}
           >
             <Link className="link" to="/login">
-              Return to sign in
+              {t('auth.forgotPassword.returnToSignIn')}
             </Link>
           </AuthStatus>
         ) : (
           <form className="space-y-4" onSubmit={handleSubmit} noValidate>
             <AuthInput
-              label="Email"
+              label={t('auth.fields.email')}
               type="email"
               name="email"
               autoComplete="email"
@@ -81,7 +81,7 @@ export function ForgotPasswordPage() {
             />
             {error !== null && <AuthFeedback variant="error">{error}</AuthFeedback>}
             <AuthButton loading={submitting}>
-              {submitting ? 'Sending link…' : 'Send reset link'}
+              {submitting ? t('auth.forgotPassword.submitting') : t('auth.forgotPassword.submit')}
             </AuthButton>
           </form>
         )}

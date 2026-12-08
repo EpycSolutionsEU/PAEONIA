@@ -6,6 +6,7 @@
 // exposed to assistive technology through one accessible label.
 import { useEffect, useId, useRef } from 'react'
 import type { ClipboardEvent, KeyboardEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface VerificationCodeInputProps {
   label: string
@@ -30,6 +31,7 @@ export function VerificationCodeInput({
   autoFocus = false,
   onComplete,
 }: VerificationCodeInputProps) {
+  const { t } = useTranslation()
   const groupId = useId()
   const errorId = `${groupId}-error`
   const hintId = `${groupId}-hint`
@@ -124,7 +126,11 @@ export function VerificationCodeInput({
             maxLength={1}
             value={digit}
             disabled={disabled}
-            aria-label={`${label}, digit ${index + 1} of ${length}`}
+            aria-label={t('auth.verificationCode.digitLabel', {
+              label,
+              index: index + 1,
+              total: length,
+            })}
             aria-invalid={error !== undefined ? true : undefined}
             onChange={(event) => handleChange(index, event.target.value)}
             onKeyDown={(event) => handleKeyDown(index, event)}

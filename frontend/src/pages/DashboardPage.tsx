@@ -1,10 +1,12 @@
 // Overview page with key figures for accounts and transactions.
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { api, getErrorMessage } from '../lib/api'
 import type { Account } from '../lib/api'
 import { formatAmount } from '../lib/format'
 
 export function DashboardPage() {
+  const { t } = useTranslation()
   const [accounts, setAccounts] = useState<Account[]>([])
   const [transactionTotal, setTransactionTotal] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -33,7 +35,7 @@ export function DashboardPage() {
   const totalBalance = activeAccounts.reduce((sum, account) => sum + Number(account.balance), 0)
 
   if (loading) {
-    return <p className="text-muted">Loading dashboard...</p>
+    return <p className="text-muted">{t('app.dashboard.loading')}</p>
   }
 
   if (error !== null) {
@@ -46,14 +48,14 @@ export function DashboardPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold text-foreground">Dashboard</h1>
+      <h1 className="mb-6 text-2xl font-semibold text-foreground">{t('app.dashboard.title')}</h1>
       <div className="grid gap-4 sm:grid-cols-3">
-        <MetricCard label="Accounts" value={String(accounts.length)} />
+        <MetricCard label={t('app.dashboard.accounts')} value={String(accounts.length)} />
         <MetricCard
-          label="Total balance (active accounts)"
+          label={t('app.dashboard.totalBalance')}
           value={formatAmount(totalBalance, 'EUR')}
         />
-        <MetricCard label="Transactions" value={String(transactionTotal)} />
+        <MetricCard label={t('app.dashboard.transactions')} value={String(transactionTotal)} />
       </div>
     </div>
   )

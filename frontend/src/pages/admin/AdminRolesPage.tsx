@@ -5,6 +5,7 @@
 // disabling the delete action for system roles.
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { api, getErrorMessage } from '../../lib/api'
 import type { AdminPermission, AdminRole, CreateRoleInput, UpdateRoleInput } from '../../lib/api'
 
@@ -18,6 +19,7 @@ interface RoleForm {
 const EMPTY_FORM: RoleForm = { key: '', name: '', description: '', permissions: [] }
 
 export function AdminRolesPage() {
+  const { t } = useTranslation()
   const [roles, setRoles] = useState<AdminRole[]>([])
   const [permissions, setPermissions] = useState<AdminPermission[]>([])
   const [loading, setLoading] = useState(true)
@@ -105,7 +107,7 @@ export function AdminRolesPage() {
   }
 
   async function handleDelete(role: AdminRole): Promise<void> {
-    const confirmed = window.confirm(`Delete the role "${role.name}"?`)
+    const confirmed = window.confirm(t('admin.roles.confirmDelete', { name: role.name }))
     if (!confirmed) return
     setError(null)
     setBusy(true)
@@ -124,9 +126,9 @@ export function AdminRolesPage() {
     <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
       <section>
         {loading ? (
-          <p className="text-muted">Loading roles…</p>
+          <p className="text-muted">{t('admin.roles.loading')}</p>
         ) : roles.length === 0 ? (
-          <p className="text-muted">No roles defined yet.</p>
+          <p className="text-muted">{t('admin.roles.empty')}</p>
         ) : (
           <div className="space-y-4">
             {roles.map((role) => (
@@ -135,7 +137,9 @@ export function AdminRolesPage() {
                   <div>
                     <h2 className="text-base font-semibold text-foreground">
                       {role.name}
-                      {role.isSystem && <span className="badge badge-neutral ml-2">System</span>}
+                      {role.isSystem && (
+                        <span className="badge badge-neutral ml-2">{t('admin.roles.system')}</span>
+                      )}
                     </h2>
                     <p className="font-mono text-xs text-muted">{role.key}</p>
                     {role.description !== null && role.description.length > 0 && (
@@ -148,7 +152,7 @@ export function AdminRolesPage() {
                       className="btn btn-secondary btn-sm"
                       onClick={() => startEditing(role)}
                     >
-                      Edit
+                      {t('admin.roles.edit')}
                     </button>
                     <button
                       type="button"
@@ -156,13 +160,13 @@ export function AdminRolesPage() {
                       disabled={busy || role.isSystem}
                       onClick={() => void handleDelete(role)}
                     >
-                      Delete
+                      {t('admin.roles.delete')}
                     </button>
                   </div>
                 </header>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {role.permissions.length === 0 ? (
-                    <span className="text-xs text-subtle">No permissions</span>
+                    <span className="text-xs text-subtle">{t('admin.roles.noPermissions')}</span>
                   ) : (
                     role.permissions.map((permission) => (
                       <span key={permission} className="badge badge-neutral font-mono">
@@ -180,11 +184,11 @@ export function AdminRolesPage() {
       <section>
         <form className="card space-y-4 p-5" onSubmit={handleSubmit}>
           <h2 className="text-sm font-semibold uppercase text-muted">
-            {editingId === null ? 'Create a role' : 'Edit role'}
+            {editingId === null ? t('admin.roles.createTitle') : t('admin.roles.editTitle')}
           </h2>
           <div>
             <label className="label" htmlFor="role-key">
-              Key
+              {t('admin.roles.fields.key')}
             </label>
             <input
               id="role-key"
@@ -192,14 +196,14 @@ export function AdminRolesPage() {
               type="text"
               required
               disabled={editingId !== null}
-              placeholder="support"
+              placeholder={t('admin.roles.fields.keyPlaceholder')}
               value={form.key}
               onChange={(event) => setForm({ ...form, key: event.target.value })}
             />
           </div>
           <div>
             <label className="label" htmlFor="role-name">
-              Name
+              {t('admin.roles.fields.name')}
             </label>
             <input
               id="role-name"
@@ -212,7 +216,7 @@ export function AdminRolesPage() {
           </div>
           <div>
             <label className="label" htmlFor="role-description">
-              Description
+              {t('admin.roles.fields.description')}
             </label>
             <input
               id="role-description"
@@ -223,7 +227,7 @@ export function AdminRolesPage() {
             />
           </div>
           <fieldset>
-            <legend className="label">Permissions</legend>
+            <legend className="label">{t('admin.roles.fields.permissions')}</legend>
             <div className="space-y-2">
               {permissions.map((permission) => (
                 <label
@@ -253,7 +257,7 @@ export function AdminRolesPage() {
           )}
           <div className="flex gap-2">
             <button type="submit" className="btn btn-primary" disabled={busy}>
-              {editingId === null ? 'Create role' : 'Save changes'}
+              {editingId === null ? t('admin.roles.create') : t('admin.roles.save')}
             </button>
             {editingId !== null && (
               <button
@@ -262,7 +266,7 @@ export function AdminRolesPage() {
                 disabled={busy}
                 onClick={resetForm}
               >
-                Cancel
+                {t('admin.roles.cancel')}
               </button>
             )}
           </div>

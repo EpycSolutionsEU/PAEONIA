@@ -1,11 +1,13 @@
 // Two-factor authentication panel: status, authenticator setup, email codes,
 // the preferred method and backup codes.
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { api, getErrorMessage } from '../../lib/api'
 import type { TwoFactorMethod, TwoFactorStatus } from '../../lib/api'
 import { AuthInput } from '../auth/AuthInput'
 import { AuthFeedback } from '../auth/AuthFeedback'
 import { VerificationCodeInput } from '../auth/VerificationCodeInput'
+import { Select } from '../ui/Select'
 import { BackupCodesPanel } from './BackupCodesPanel'
 import { CopyButton } from './CopyButton'
 import { SecuritySection } from './SecuritySection'
@@ -13,14 +15,8 @@ import { SecuritySection } from './SecuritySection'
 // Actions that must be confirmed with the account password.
 type ProtectedAction = 'enable-email' | 'disable-email' | 'regenerate-backup' | 'disable-totp'
 
-const ACTION_LABELS: Record<ProtectedAction, { title: string; confirm: string }> = {
-  'enable-email': { title: 'Enable email codes', confirm: 'Enable' },
-  'disable-email': { title: 'Disable email codes', confirm: 'Disable' },
-  'regenerate-backup': { title: 'Regenerate backup codes', confirm: 'Regenerate' },
-  'disable-totp': { title: 'Disable authenticator app', confirm: 'Disable' },
-}
-
 export function TwoFactorSection() {
+  const { t } = useTranslation()
   const [status, setStatus] = useState<TwoFactorStatus | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -36,6 +32,25 @@ export function TwoFactorSection() {
   const [actionPassword, setActionPassword] = useState('')
   const [actionBusy, setActionBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+
+  const actionLabels: Record<ProtectedAction, { title: string; confirm: string }> = {
+    'enable-email': {
+      title: t('security.twoFactor.enableEmail'),
+      confirm: t('security.twoFactor.actionConfirm.enable'),
+    },
+    'disable-email': {
+      title: t('security.twoFactor.disableEmail'),
+      confirm: t('security.twoFactor.actionConfirm.disable'),
+    },
+    'regenerate-backup': {
+      title: t('security.twoFactor.regenerate'),
+      confirm: t('security.twoFactor.actionConfirm.regenerate'),
+    },
+    'disable-totp': {
+      title: t('security.twoFactor.disableAuthenticator'),
+      confirm: t('security.twoFactor.actionConfirm.disable'),
+    },
+  }
 
   const loadStatus = useCallback(async (): Promise<void> => {
     const result = await api.getTwoFactor()
@@ -78,7 +93,7 @@ export function TwoFactorSection() {
 
   async function activateTotp(): Promise<void> {
     if (setupCode.length < 6) {
-      setSetupError('Enter the 6-digit code shown by your authenticator app.')
+      setSetupError(t('security.twoFactor.errors.codeRequired'))
       return
     }
     setSetupError(null)
@@ -88,7 +103,7 @@ export function TwoFactorSection() {
       setBackupCodes(result.backupCodes)
       setSetup(null)
       setSetupCode('')
-      setNotice('Two-factor authentication is now enabled.')
+      setNotice(t('security.twoFactor.notice'))
       await loadStatus()
     } catch (cause) {
       setSetupError(getErrorMessage(cause))
@@ -107,7 +122,7 @@ export function TwoFactorSection() {
   async function confirmAction(): Promise<void> {
     if (pendingAction === null) return
     if (actionPassword.length === 0) {
-      setActionError('Enter your password.')
+      setActionError(t('security.twoFactor.errors.passwordRequired'))
       return
     }
     setActionError(null)
@@ -145,16 +160,16 @@ export function TwoFactorSection() {
 
   if (loading) {
     return (
-      <SecuritySection title="Two-factor authentication">
-        <p className="text-sm text-muted">Loading two-factor settings…</p>
+      <SecuritySection title={t('security.twoFactor.title')}>
+        <p className="text-sm text-muted">{t('security.twoFactor.loading')}</p>
       </SecuritySection>
     )
   }
 
   return (
     <SecuritySection
-      title="Two-factor authentication"
-      description="Add a second step to protect your account when signing in."
+      title={t('security.twoFactor.title')}
+      description={t('security.twoFactor.description')}
     >
       {status === null ? (
         error !== null ? (
@@ -163,13 +178,25 @@ export function TwoFactorSection() {
       ) : (
         <div className="space-y-5">
           <dl className="grid gap-3 sm:grid-cols-2">
-            <StatusRow label="Authenticator app" enabled={status.totpEnabled} />
-            <StatusRow label="Email codes" enabled={status.emailOtpEnabled} />
-            <StatusRow label="Passkeys" enabled={status.passkeys > 0} detail={`${status.passkeys}`} />
             <StatusRow
-              label="Backup codes"
+              label={t('security.twoFactor.status.authenticatorApp')}
+              enabled={status.totpEnabled}
+            />
+            <StatusRow
+              label={t('security.twoFactor.status.emailCodes')}
+              enabled={status.emailOtpEnabled}
+            />
+            <StatusRow
+              label={t('security.twoFactor.status.passkeys')}
+              enabled={status.passkeys > 0}
+              detail={`${status.passkeys}`}
+            />
+            <StatusRow
+              label={t('security.twoFactor.status.backupCodes')}
               enabled={status.backupCodesRemaining > 0}
-              detail={`${status.backupCodesRemaining} remaining`}
+              detail={t('security.twoFactor.status.backupCodesRemaining', {
+                count: status.backupCodesRemaining,
+              })}
             />
           </dl>
 
@@ -187,14 +214,14 @@ export function TwoFactorSection() {
                   className="btn btn-secondary btn-sm"
                   onClick={() => beginAction('regenerate-backup')}
                 >
-                  Regenerate backup codes
+                  {t('security.twoFactor.regenerate')}
                 </button>
                 <button
                   type="button"
                   className="btn btn-danger btn-sm"
                   onClick={() => beginAction('disable-totp')}
                 >
-                  Disable authenticator app
+                  {t('security.twoFactor.disableAuthenticator')}
                 </button>
               </div>
             ) : setup === null ? (
@@ -204,32 +231,34 @@ export function TwoFactorSection() {
                 disabled={setupBusy}
                 onClick={() => void startTotpSetup()}
               >
-                {setupBusy ? 'Preparing…' : 'Set up authenticator app'}
+                {setupBusy ? t('security.twoFactor.preparing') : t('security.twoFactor.setUp')}
               </button>
             ) : (
               <div className="space-y-4 rounded-lg border border-border bg-surface-muted p-4">
                 <div className="space-y-2">
                   <p className="text-sm text-foreground">
-                    Add this secret to your authenticator app, then enter the generated code.
+                    {t('security.twoFactor.setupInstruction')}
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
                     <code className="rounded bg-surface px-2 py-1 font-mono text-sm break-all text-foreground">
                       {setup.secret}
                     </code>
-                    <CopyButton value={setup.secret} label="Copy secret" />
+                    <CopyButton value={setup.secret} label={t('security.twoFactor.copySecret')} />
                   </div>
                   <details className="text-xs text-muted">
-                    <summary className="cursor-pointer">Show setup link</summary>
+                    <summary className="cursor-pointer">
+                      {t('security.twoFactor.showSetupLink')}
+                    </summary>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <code className="rounded bg-surface px-2 py-1 font-mono break-all text-foreground">
                         {setup.otpauthUri}
                       </code>
-                      <CopyButton value={setup.otpauthUri} label="Copy link" />
+                      <CopyButton value={setup.otpauthUri} label={t('security.twoFactor.copyLink')} />
                     </div>
                   </details>
                 </div>
                 <VerificationCodeInput
-                  label="Verification code"
+                  label={t('security.twoFactor.verificationCode')}
                   value={setupCode}
                   onChange={setSetupCode}
                   disabled={setupBusy}
@@ -242,7 +271,7 @@ export function TwoFactorSection() {
                     disabled={setupBusy}
                     onClick={() => void activateTotp()}
                   >
-                    {setupBusy ? 'Verifying…' : 'Activate'}
+                    {setupBusy ? t('security.twoFactor.verifying') : t('security.twoFactor.activate')}
                   </button>
                   <button
                     type="button"
@@ -254,7 +283,7 @@ export function TwoFactorSection() {
                       setSetupError(null)
                     }}
                   >
-                    Cancel
+                    {t('security.actions.cancel')}
                   </button>
                 </div>
               </div>
@@ -266,7 +295,7 @@ export function TwoFactorSection() {
                 className="btn btn-secondary btn-sm"
                 onClick={() => beginAction('enable-email')}
               >
-                Enable email codes
+                {t('security.twoFactor.enableEmail')}
               </button>
             ) : (
               <button
@@ -274,28 +303,27 @@ export function TwoFactorSection() {
                 className="btn btn-secondary btn-sm"
                 onClick={() => beginAction('disable-email')}
               >
-                Disable email codes
+                {t('security.twoFactor.disableEmail')}
               </button>
             )}
 
             {status.totpEnabled && status.emailOtpEnabled && (
               <div className="max-w-xs">
                 <label className="label" htmlFor="preferred-method">
-                  Preferred method
+                  {t('security.twoFactor.preferredMethod')}
                 </label>
-                <select
+                <Select
                   id="preferred-method"
-                  className="input"
                   value={status.preferredMethod ?? 'none'}
-                  onChange={(event) => {
-                    const value = event.target.value
+                  onChange={(value) => {
                     void changePreferred(value === 'none' ? null : (value as TwoFactorMethod))
                   }}
-                >
-                  <option value="none">No preference</option>
-                  <option value="totp">Authenticator app</option>
-                  <option value="email">Email codes</option>
-                </select>
+                  options={[
+                    { value: 'none', label: t('security.twoFactor.preferred.none') },
+                    { value: 'totp', label: t('security.twoFactor.preferred.totp') },
+                    { value: 'email', label: t('security.twoFactor.preferred.email') },
+                  ]}
+                />
               </div>
             )}
           </div>
@@ -303,10 +331,10 @@ export function TwoFactorSection() {
           {pendingAction !== null && (
             <div className="space-y-3 rounded-lg border border-border bg-surface-muted p-4">
               <p className="text-sm font-medium text-foreground">
-                {ACTION_LABELS[pendingAction].title}
+                {actionLabels[pendingAction].title}
               </p>
               <AuthInput
-                label="Confirm with your password"
+                label={t('security.twoFactor.confirmPassword')}
                 type="password"
                 name="securityActionPassword"
                 autoComplete="current-password"
@@ -322,7 +350,7 @@ export function TwoFactorSection() {
                   disabled={actionBusy}
                   onClick={() => void confirmAction()}
                 >
-                  {actionBusy ? 'Working…' : ACTION_LABELS[pendingAction].confirm}
+                  {actionBusy ? t('security.twoFactor.working') : actionLabels[pendingAction].confirm}
                 </button>
                 <button
                   type="button"
@@ -334,7 +362,7 @@ export function TwoFactorSection() {
                     setActionError(null)
                   }}
                 >
-                  Cancel
+                  {t('security.actions.cancel')}
                 </button>
               </div>
             </div>
@@ -354,13 +382,15 @@ function StatusRow({
   enabled: boolean
   detail?: string
 }) {
+  const { t } = useTranslation()
+
   return (
     <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
       <dt className="text-sm text-foreground">{label}</dt>
       <dd className="flex items-center gap-2">
         {detail !== undefined && <span className="text-xs text-muted">{detail}</span>}
         <span className={`badge ${enabled ? 'badge-success' : 'badge-neutral'}`}>
-          {enabled ? 'Enabled' : 'Off'}
+          {enabled ? t('security.twoFactor.enabled') : t('security.twoFactor.off')}
         </span>
       </dd>
     </div>

@@ -4,6 +4,7 @@
 // area controls which buttons appear without a frontend change. Clicking a
 // button starts the authorization flow and sends the browser to the provider.
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { api, getErrorMessage } from '../../lib/api'
 import type { LoginProvider } from '../../lib/api'
 import { AuthButton } from './AuthButton'
@@ -15,11 +16,13 @@ interface ProviderButtonsProps {
   label?: string
 }
 
-export function ProviderButtons({ label = 'Or continue with' }: ProviderButtonsProps) {
+export function ProviderButtons({ label }: ProviderButtonsProps) {
+  const { t } = useTranslation()
   const [providers, setProviders] = useState<LoginProvider[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busySlug, setBusySlug] = useState<string | null>(null)
+  const dividerLabel = label ?? t('auth.provider.divider')
 
   useEffect(() => {
     let active = true
@@ -59,7 +62,7 @@ export function ProviderButtons({ label = 'Or continue with' }: ProviderButtonsP
 
   return (
     <div className="mt-6 space-y-4">
-      <AuthDivider label={label} />
+      <AuthDivider label={dividerLabel} />
       {error !== null && <AuthFeedback variant="error">{error}</AuthFeedback>}
       <div className="space-y-2">
         {providers.map((provider) => (
@@ -70,7 +73,7 @@ export function ProviderButtons({ label = 'Or continue with' }: ProviderButtonsP
             loading={busySlug === provider.slug}
             onClick={() => void handleStart(provider.slug)}
           >
-            {`Continue with ${provider.displayName}`}
+            {t('auth.provider.continueWith', { provider: provider.displayName })}
           </AuthButton>
         ))}
       </div>

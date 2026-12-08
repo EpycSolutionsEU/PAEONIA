@@ -1,6 +1,7 @@
 // Public sign-in page.
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSession } from '../session/SessionContext'
 import { getErrorMessage, isTwoFactorChallenge } from '../lib/api'
@@ -23,6 +24,7 @@ interface FieldErrors {
 const PASSKEY_SUPPORTED = webAuthnSupported()
 
 export function LoginPage() {
+  const { t } = useTranslation()
   const { login, completeAuthentication, sessionExpired } = useSession()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
@@ -38,12 +40,12 @@ export function LoginPage() {
 
     const nextErrors: FieldErrors = {}
     if (email.trim().length === 0) {
-      nextErrors.email = 'Enter your email address.'
+      nextErrors.email = t('auth.errors.emailRequired')
     } else if (!isValidEmail(email)) {
-      nextErrors.email = 'Enter a valid email address.'
+      nextErrors.email = t('auth.errors.emailInvalid')
     }
     if (password.length === 0) {
-      nextErrors.password = 'Enter your password.'
+      nextErrors.password = t('auth.errors.passwordRequired')
     }
     setFieldErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
@@ -73,7 +75,7 @@ export function LoginPage() {
   async function handlePasskey(): Promise<void> {
     if (passkeyBusy) return
     if (!isValidEmail(email)) {
-      setFieldErrors({ email: 'Enter the email address of your account first.' })
+      setFieldErrors({ email: t('auth.errors.emailRequiredForPasskey') })
       return
     }
     setFieldErrors({})
@@ -93,25 +95,23 @@ export function LoginPage() {
   return (
     <AuthLayout>
       <AuthCard
-        title="Welcome back"
-        description="Sign in to continue to your workspace."
+        title={t('auth.login.title')}
+        description={t('auth.login.description')}
         footer={
           <>
-            No account yet?{' '}
+            {t('auth.login.footerText')}{' '}
             <Link className="link" to="/register">
-              Create one
+              {t('auth.login.footerLink')}
             </Link>
           </>
         }
       >
         <form className="space-y-4" onSubmit={handleSubmit} noValidate>
           {sessionExpired && (
-            <AuthFeedback variant="info">
-              Your session has ended. Please sign in again.
-            </AuthFeedback>
+            <AuthFeedback variant="info">{t('auth.login.sessionExpired')}</AuthFeedback>
           )}
           <AuthInput
-            label="Email"
+            label={t('auth.fields.email')}
             type="email"
             name="email"
             autoComplete="email webauthn"
@@ -122,7 +122,7 @@ export function LoginPage() {
             error={fieldErrors.email}
           />
           <PasswordInput
-            label="Password"
+            label={t('auth.fields.password')}
             name="password"
             autoComplete="current-password"
             required
@@ -132,11 +132,13 @@ export function LoginPage() {
           />
           <div className="flex justify-end">
             <Link className="link text-xs" to="/forgot-password">
-              Forgot password?
+              {t('auth.login.forgotPassword')}
             </Link>
           </div>
           {error !== null && <AuthFeedback variant="error">{error}</AuthFeedback>}
-          <AuthButton loading={submitting}>{submitting ? 'Signing in…' : 'Sign in'}</AuthButton>
+          <AuthButton loading={submitting}>
+            {submitting ? t('auth.login.submitting') : t('auth.common.signIn')}
+          </AuthButton>
         </form>
         {PASSKEY_SUPPORTED && (
           <div className="mt-4">
@@ -146,7 +148,7 @@ export function LoginPage() {
               loading={passkeyBusy}
               onClick={() => void handlePasskey()}
             >
-              {passkeyBusy ? 'Waiting for your passkey…' : 'Sign in with a passkey'}
+              {passkeyBusy ? t('auth.login.passkeyBusy') : t('auth.login.passkeySubmit')}
             </AuthButton>
           </div>
         )}

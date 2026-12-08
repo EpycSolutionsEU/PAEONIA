@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { SessionProvider } from './session/SessionContext'
 import { applyTheme, getTheme } from './lib/theme'
+import './i18n'
 import './index.css'
 
 const container = document.getElementById('root')
