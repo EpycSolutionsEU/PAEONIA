@@ -26,6 +26,33 @@ export interface PublicUser {
   createdAt: string
 }
 
+// Personal profile data of the person behind the account (step 02). Kept apart
+// from the account identity: `displayName` is the public alias, these fields are
+// the master data. Every value is optional and may be edited at any time.
+export interface PublicProfile {
+  firstName: string | null
+  lastName: string | null
+  locale: string | null
+  country: string | null
+  currency: string | null
+  timezone: string | null
+}
+
+// Consent record (step 05). Required consents carry the moment of acceptance;
+// the optional product consent is a separate flag.
+export interface PublicConsent {
+  termsAcceptedAt: string | null
+  privacyAcceptedAt: string | null
+  productUpdatesOptIn: boolean
+}
+
+// Cloud preferences (step 04). These express the user's intent for a future
+// synchronisation service and are never a claim that it is active.
+export interface PublicCloudPreferences {
+  syncOptIn: boolean
+  multiDeviceSync: boolean
+}
+
 export type AccountType =
   | 'checking'
   | 'savings'

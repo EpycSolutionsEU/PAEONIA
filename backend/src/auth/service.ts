@@ -1,6 +1,7 @@
 // Authentication service: registration, credential verification and account
 // security mutations that are not tied to a single sub-process.
 import type { Db } from '../common/db.js'
+import { withTransaction } from '../common/db.js'
 import { randomBytes } from 'node:crypto'
 import { ConflictError } from '../common/errors.js'
 import { toPublicUser, type UserRow } from '../common/serialize.js'
@@ -11,6 +12,18 @@ export interface RegisterInput {
   email: string
   password: string
   displayName: string | null
+  // The guided registration collects everything before the account exists, so
+  // the account, its master data, the consent record and the cloud preference
+  // are written together in a single transaction. The account therefore only
+  // comes into being once the visitor has reached the end of the wizard.
+  firstName?: string | null
+  lastName?: string | null
+  locale?: string | null
+  country?: string | null
+  currency?: string | null
+  timezone?: string | null
+  cloudPreferences?: { syncOptIn: boolean; multiDeviceSync: boolean }
+  consent?: { termsAccepted: boolean; privacyAccepted: boolean; productUpdatesOptIn: boolean }
 }
 
 export interface AuthUserRecord {
@@ -24,17 +37,60 @@ export interface AuthUserRecord {
 export async function registerUser(pool: Db, input: RegisterInput): Promise<PublicUser> {
   const passwordHash = await hashPassword(input.password)
   try {
-    const result = await pool.query<UserRow>(
-      `INSERT INTO users (email, password_hash, display_name)
-       VALUES ($1, $2, $3)
-       RETURNING id, email, display_name, email_verified, created_at`,
-      [input.email, passwordHash, input.displayName],
-    )
-    const row = result.rows[0]
-    if (!row) {
-      throw new Error('User insert returned no row.')
-    }
-    return toPublicUser(row)
+    return await withTransaction(pool, async (client) => {
+      // The account is born at the end of the guided registration, so it is
+      // marked as completed the moment it exists.
+      const result = await client.query<UserRow>(
+        `INSERT INTO users (email, password_hash, display_name, registration_completed_at)
+         VALUES ($1, $2, $3, now())
+         RETURNING id, email, display_name, email_verified, created_at`,
+        [input.email, passwordHash, input.displayName],
+      )
+      const row = result.rows[0]
+      if (!row) {
+        throw new Error('User insert returned no row.')
+      }
+
+      await client.query(
+        `INSERT INTO user_profiles (user_id, first_name, last_name, locale, country, currency, timezone)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [
+          row.id,
+          input.firstName ?? null,
+          input.lastName ?? null,
+          input.locale ?? null,
+          input.country ?? null,
+          input.currency ?? null,
+          input.timezone ?? null,
+        ],
+      )
+
+      if (input.consent) {
+        await client.query(
+          `INSERT INTO user_consents (user_id, terms_accepted_at, privacy_accepted_at, product_updates_opt_in)
+           VALUES ($1,
+                   CASE WHEN $2 THEN now() ELSE NULL END,
+                   CASE WHEN $3 THEN now() ELSE NULL END,
+                   $4)`,
+          [
+            row.id,
+            input.consent.termsAccepted,
+            input.consent.privacyAccepted,
+            input.consent.productUpdatesOptIn,
+          ],
+        )
+      }
+
+      if (input.cloudPreferences) {
+        await client.query(
+          `INSERT INTO user_cloud_preferences (user_id, sync_opt_in, multi_device_sync)
+           VALUES ($1, $2, $3)`,
+          [row.id, input.cloudPreferences.syncOptIn, input.cloudPreferences.multiDeviceSync],
+        )
+      }
+
+      return toPublicUser(row)
+    })
   } catch (error) {
     if (isUniqueViolation(error)) {
       throw new ConflictError('An account with this email already exists.')

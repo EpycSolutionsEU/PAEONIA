@@ -15,6 +15,7 @@ import { createMailer } from './auth/mailer.js'
 import { createRateLimiter } from './auth/rate-limit.js'
 import { registerHealthRoutes } from './health/routes.js'
 import { registerAuthRoutes } from './auth/routes.js'
+import { registerProfileRoutes } from './auth/profile-routes.js'
 import { registerOAuthRoutes } from './auth/oauth/routes.js'
 import { registerAdminRoutes } from './admin/routes.js'
 import { registerAccountRoutes } from './accounts/routes.js'
@@ -43,7 +44,7 @@ export async function buildApp(dependencies: AppDependencies): Promise<FastifyIn
   await app.register(cors, {
     origin: config.corsOrigins,
     credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
   })
 
   // Providers that use `response_mode=form_post` (Apple) deliver the OAuth
@@ -94,6 +95,7 @@ export async function buildApp(dependencies: AppDependencies): Promise<FastifyIn
 
   registerHealthRoutes(app, context)
   registerAuthRoutes(app, context)
+  registerProfileRoutes(app, context)
   registerOAuthRoutes(app, context)
   registerAdminRoutes(app, context)
   registerAccountRoutes(app, context)

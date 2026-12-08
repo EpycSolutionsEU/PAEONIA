@@ -292,4 +292,50 @@ export const migrations: Migration[] = [
         ON oauth_authorization_requests (expires_at);
     `,
   },
+  {
+    id: 5,
+    name: 'create_registration_profile_consent_and_cloud_preferences',
+    sql: `
+      -- Registration is a multi-step flow. The account identity is created with
+      -- the first step; this column records when the guided registration was
+      -- actually completed so an interrupted flow can be recognised.
+      ALTER TABLE users ADD COLUMN registration_completed_at TIMESTAMPTZ;
+
+      -- Personal profile (step 02). Kept separate from the account identity:
+      -- the display name is a public alias on "users", while the master data of
+      -- the person lives here. Every field is optional and editable later.
+      CREATE TABLE user_profiles (
+        user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        first_name TEXT,
+        last_name TEXT,
+        locale TEXT,
+        country TEXT,
+        currency TEXT,
+        timezone TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+
+      -- Consent records (step 05). The required consents store the moment of
+      -- acceptance; the optional marketing consent is kept as a separate flag so
+      -- it can never be mistaken for a mandatory agreement.
+      CREATE TABLE user_consents (
+        user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        terms_accepted_at TIMESTAMPTZ,
+        privacy_accepted_at TIMESTAMPTZ,
+        product_updates_opt_in BOOLEAN NOT NULL DEFAULT FALSE,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+
+      -- Cloud preferences (step 04). PAEONIA has no synchronisation service yet,
+      -- so this only stores the user's intent for a future release. It is NOT a
+      -- statement that cloud synchronisation is active (see auth/profile.ts).
+      CREATE TABLE user_cloud_preferences (
+        user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        sync_opt_in BOOLEAN NOT NULL DEFAULT FALSE,
+        multi_device_sync BOOLEAN NOT NULL DEFAULT FALSE,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+    `,
+  },
 ]

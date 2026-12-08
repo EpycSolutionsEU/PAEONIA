@@ -21,6 +21,7 @@ import { asRecord, readBoolean, readEmail, readString } from '../common/validate
 import { readSessionToken, requireUser } from './guard.js'
 import { clientUserAgent, establishSession } from './sign-in.js'
 import { ensureFounderAccess, getUserAccess } from './permissions.js'
+import { normaliseCountry, normaliseCurrency, normaliseTimezone } from './profile.js'
 import {
   authenticateUser,
   changeEmail,
@@ -132,6 +133,13 @@ export function registerAuthRoutes(app: FastifyInstance, context: AppContext): v
     await mailer.send({ to: user.email, subject: rendered.subject, text: rendered.text })
   }
 
+  // Reads an optional text field and turns a blank value into `null` so an
+  // omitted field and an intentionally cleared one are stored identically.
+  function readOptionalText(record: Record<string, unknown>, key: string, max: number): string | null {
+    const value = readString(record, key, { optional: true, max })
+    return value !== undefined && value.length > 0 ? value : null
+  }
+
   // --- Registration and login -------------------------------------------------
 
   app.post('/auth/register', async (request, reply) => {
@@ -139,9 +147,39 @@ export function registerAuthRoutes(app: FastifyInstance, context: AppContext): v
     const body = asRecord(request.body)
     const email = readEmail(body, 'email')
     const password = readString(body, 'password', { min: 8, max: 200 })
-    const displayName = readString(body, 'displayName', { optional: true, max: 120 }) ?? null
+    const displayName = readOptionalText(body, 'displayName', 120)
+    const firstName = readOptionalText(body, 'firstName', 120)
+    const lastName = readOptionalText(body, 'lastName', 120)
+    const locale = readOptionalText(body, 'locale', 35)
+    const country = normaliseCountry(readOptionalText(body, 'country', 2)) ?? null
+    const currency = normaliseCurrency(readOptionalText(body, 'currency', 3)) ?? null
+    const timezone = normaliseTimezone(readOptionalText(body, 'timezone', 64)) ?? null
 
-    const user = await registerUser(db, { email, password, displayName })
+    const syncOptIn = readBoolean(body, 'syncOptIn', { optional: true }) ?? false
+    const multiDeviceSync = readBoolean(body, 'multiDeviceSync', { optional: true }) ?? false
+
+    // The guided registration ends with an explicit agreement to the terms of
+    // use and the privacy notice; the account is only created once both hold.
+    const acceptTerms = readBoolean(body, 'acceptTerms', { optional: true }) ?? false
+    const acceptPrivacy = readBoolean(body, 'acceptPrivacy', { optional: true }) ?? false
+    const productUpdatesOptIn = readBoolean(body, 'productUpdatesOptIn', { optional: true }) ?? false
+    if (!acceptTerms || !acceptPrivacy) {
+      throw new ValidationError('The terms of use and the privacy notice must be accepted.')
+    }
+
+    const user = await registerUser(db, {
+      email,
+      password,
+      displayName,
+      firstName,
+      lastName,
+      locale,
+      country,
+      currency,
+      timezone,
+      cloudPreferences: { syncOptIn, multiDeviceSync: syncOptIn && multiDeviceSync },
+      consent: { termsAccepted: true, privacyAccepted: true, productUpdatesOptIn },
+    })
     // Every account receives the default role; the first account and any
     // bootstrap email also receive the administrator role.
     await ensureFounderAccess(db, {
