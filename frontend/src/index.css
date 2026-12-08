@@ -40,6 +40,7 @@
   /* Elevation */
   --elevation-card: 0 1px 2px rgb(43 37 64 / 0.05), 0 14px 34px -20px rgb(43 37 64 / 0.3);
   --elevation-pop: 0 24px 56px -24px rgb(43 37 64 / 0.42);
+  --elevation-dock: 0 1px 2px rgb(43 37 64 / 0.06), 0 16px 32px -20px rgb(43 37 64 / 0.34);
 }
 
 .dark {
@@ -65,6 +66,7 @@
   /* Elevation */
   --elevation-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 20px 48px -26px rgb(0 0 0 / 0.72);
   --elevation-pop: 0 28px 64px -22px rgb(0 0 0 / 0.78);
+  --elevation-dock: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 18px 40px -22px rgb(0 0 0 / 0.7);
 }
 
 @theme inline {
@@ -102,6 +104,7 @@
   /* Elevation */
   --shadow-card: var(--elevation-card);
   --shadow-pop: var(--elevation-pop);
+  --shadow-dock: var(--elevation-dock);
 }
 
 @layer base {
@@ -325,5 +328,33 @@
 
   .nav-link-active {
     @apply bg-primary text-white hover:bg-primary-hover hover:text-white;
+  }
+
+  /* Floating navigation dock.
+     The dock sits horizontally centred above the bottom edge and stays put
+     while the content scrolls. The wrapper spans the viewport only to centre
+     the bar, so it stays click-through outside its own surface. */
+  .dock {
+    @apply pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 1rem);
+  }
+
+  .dock-inner {
+    @apply pointer-events-auto flex w-full max-w-xl items-stretch gap-1 rounded-2xl border border-border bg-surface p-1.5 shadow-dock;
+  }
+
+  .dock-item {
+    @apply flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-[0.6875rem] font-medium text-muted transition duration-150;
+    @apply hover:bg-surface-elevated hover:text-foreground;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    @apply active:scale-[0.97];
+  }
+
+  .dock-item-active {
+    @apply bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary;
+  }
+
+  .dock-label {
+    @apply max-w-full truncate leading-none sm:text-xs;
   }
 }

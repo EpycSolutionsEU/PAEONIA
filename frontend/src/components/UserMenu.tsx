@@ -1,15 +1,18 @@
 // The account menu in the application header.
 //
-// It holds the signed-in identity, a shortcut to the account settings and the
-// sign-out action, so the header itself can stay reduced to navigation.
+// It holds the signed-in identity, a shortcut to the account settings, the
+// administration entry for permitted users and the sign-out action, so the
+// header itself can stay reduced to the brand, the theme switch and this menu.
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { ChevronDown, LogOut, Settings, ShieldCheck } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { useSession } from '../session/SessionContext'
 
 export function UserMenu() {
   const { t } = useTranslation()
-  const { user, logout } = useSession()
+  const { user, can, logout } = useSession()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const container = useRef<HTMLDivElement>(null)
@@ -36,6 +39,7 @@ export function UserMenu() {
   if (user === null) return null
 
   const identity = user.displayName ?? user.email
+  const isAdmin = can('admin.access')
 
   async function handleLogout(): Promise<void> {
     setOpen(false)
@@ -60,7 +64,7 @@ export function UserMenu() {
           {identity.charAt(0).toUpperCase()}
         </span>
         <span className="hidden max-w-[9rem] truncate sm:inline">{identity}</span>
-        <ChevronGlyph />
+        <ChevronDown className="h-3.5 w-3.5 text-subtle" aria-hidden="true" />
       </button>
 
       {open && (
@@ -73,22 +77,24 @@ export function UserMenu() {
             <p className="truncate text-xs text-subtle">{user.email}</p>
           </div>
           <div className="p-1">
-            <Link
-              to="/account"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              className="flex items-center rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:bg-surface hover:text-foreground"
-            >
-              {t('app.nav.settings')}
-            </Link>
+            <MenuItem to="/account" icon={Settings} label={t('app.nav.settings')} onClick={() => setOpen(false)} />
+            {isAdmin && (
+              <MenuItem
+                to="/admin"
+                icon={ShieldCheck}
+                label={t('app.nav.admin')}
+                onClick={() => setOpen(false)}
+              />
+            )}
           </div>
           <div className="border-t border-border p-1">
             <button
               type="button"
               role="menuitem"
               onClick={() => void handleLogout()}
-              className="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm text-danger transition-colors hover:bg-danger/10"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-danger transition-colors hover:bg-danger/10"
             >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
               {t('app.logout')}
             </button>
           </div>
@@ -98,16 +104,26 @@ export function UserMenu() {
   )
 }
 
-function ChevronGlyph() {
+function MenuItem({
+  to,
+  icon: Icon,
+  label,
+  onClick,
+}: {
+  to: string
+  icon: LucideIcon
+  label: string
+  onClick: () => void
+}) {
   return (
-    <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 text-subtle" fill="none" aria-hidden="true">
-      <path
-        d="M6 8l4 4 4-4"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <Link
+      to={to}
+      role="menuitem"
+      onClick={onClick}
+      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:bg-surface hover:text-foreground"
+    >
+      <Icon className="h-4 w-4" aria-hidden="true" />
+      {label}
+    </Link>
   )
 }
