@@ -1,6 +1,7 @@
 // Application shell with the main navigation and the routed content area.
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useSession } from '../session/SessionContext'
+import { BrandMark } from './BrandMark'
 import { ThemeToggle } from './ThemeToggle'
 
 interface NavItem {
@@ -14,11 +15,17 @@ const NAV_ITEMS: readonly NavItem[] = [
   { to: '/accounts', label: 'Accounts' },
   { to: '/transactions', label: 'Transactions' },
   { to: '/import', label: 'Import' },
+  { to: '/security', label: 'Security' },
 ]
 
+// Shown only to users holding the administration permission.
+const ADMIN_NAV_ITEM: NavItem = { to: '/admin', label: 'Admin' }
+
 export function AppLayout() {
-  const { user, logout } = useSession()
+  const { user, logout, can } = useSession()
   const navigate = useNavigate()
+
+  const navItems = can('admin.access') ? [...NAV_ITEMS, ADMIN_NAV_ITEM] : NAV_ITEMS
 
   async function handleLogout(): Promise<void> {
     await logout()
@@ -30,9 +37,9 @@ export function AppLayout() {
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-3">
           <div className="flex items-center gap-8">
-            <span className="text-lg font-semibold tracking-tight text-foreground">PAEONIA</span>
+            <BrandMark />
             <nav className="flex items-center gap-2">
-              {NAV_ITEMS.map((item) => (
+              {navItems.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}

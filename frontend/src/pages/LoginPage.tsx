@@ -3,7 +3,8 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSession } from '../session/SessionContext'
-import { getErrorMessage } from '../lib/api'
+import { getErrorMessage, isTwoFactorChallenge } from '../lib/api'
+import { signInWithPasskey, webAuthnSupported } from '../lib/passkeys'
 import { isValidEmail } from '../lib/validation'
 import { AuthLayout } from '../components/auth/AuthLayout'
 import { AuthCard } from '../components/auth/AuthCard'
@@ -11,20 +12,25 @@ import { AuthInput } from '../components/auth/AuthInput'
 import { PasswordInput } from '../components/auth/PasswordInput'
 import { AuthButton } from '../components/auth/AuthButton'
 import { AuthFeedback } from '../components/auth/AuthFeedback'
+import { ProviderButtons } from '../components/auth/ProviderButtons'
+import type { MfaChallengeState } from './MfaChallengePage'
 
 interface FieldErrors {
   email?: string
   password?: string
 }
 
+const PASSKEY_SUPPORTED = webAuthnSupported()
+
 export function LoginPage() {
-  const { login, sessionExpired } = useSession()
+  const { login, completeAuthentication, sessionExpired } = useSession()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [passkeyBusy, setPasskeyBusy] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
@@ -45,12 +51,42 @@ export function LoginPage() {
     setError(null)
     setSubmitting(true)
     try {
-      await login({ email, password })
+      const result = await login({ email: email.trim(), password })
+      if (isTwoFactorChallenge(result)) {
+        const state: MfaChallengeState = {
+          challengeToken: result.challengeToken,
+          methods: result.methods,
+          passkeys: result.passkeys,
+          email: email.trim(),
+        }
+        navigate('/mfa', { replace: true, state })
+        return
+      }
       navigate('/', { replace: true })
     } catch (cause) {
       setError(getErrorMessage(cause))
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  async function handlePasskey(): Promise<void> {
+    if (passkeyBusy) return
+    if (!isValidEmail(email)) {
+      setFieldErrors({ email: 'Enter the email address of your account first.' })
+      return
+    }
+    setFieldErrors({})
+    setError(null)
+    setPasskeyBusy(true)
+    try {
+      const user = await signInWithPasskey(email.trim())
+      completeAuthentication(user)
+      navigate('/', { replace: true })
+    } catch (cause) {
+      setError(getErrorMessage(cause))
+    } finally {
+      setPasskeyBusy(false)
     }
   }
 
@@ -78,7 +114,7 @@ export function LoginPage() {
             label="Email"
             type="email"
             name="email"
-            autoComplete="email"
+            autoComplete="email webauthn"
             required
             autoFocus
             value={email}
@@ -94,9 +130,27 @@ export function LoginPage() {
             onChange={(event) => setPassword(event.target.value)}
             error={fieldErrors.password}
           />
+          <div className="flex justify-end">
+            <Link className="link text-xs" to="/forgot-password">
+              Forgot password?
+            </Link>
+          </div>
           {error !== null && <AuthFeedback variant="error">{error}</AuthFeedback>}
           <AuthButton loading={submitting}>{submitting ? 'Signing in…' : 'Sign in'}</AuthButton>
         </form>
+        {PASSKEY_SUPPORTED && (
+          <div className="mt-4">
+            <AuthButton
+              type="button"
+              variant="secondary"
+              loading={passkeyBusy}
+              onClick={() => void handlePasskey()}
+            >
+              {passkeyBusy ? 'Waiting for your passkey…' : 'Sign in with a passkey'}
+            </AuthButton>
+          </div>
+        )}
+        <ProviderButtons />
       </AuthCard>
     </AuthLayout>
   )

@@ -5,6 +5,12 @@
 //   error:   { success: false, error, code, requestId }
 // The session is carried in an httpOnly cookie, so all requests send
 // credentials and no token is handled in the client.
+import type {
+  AuthenticationResponseJSON,
+  PublicKeyCredentialCreationOptionsJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+  RegistrationResponseJSON,
+} from '@simplewebauthn/browser'
 
 export type AccountType =
   | 'checking'
@@ -78,6 +84,79 @@ export interface RegisterInput {
   displayName?: string
 }
 
+// --- Authentication and account security ------------------------------------
+
+export type TwoFactorMethod = 'totp' | 'email'
+
+// The method actually used to answer a second-factor challenge. Backup codes
+// are only ever used to complete a challenge, never as a preferred method.
+export type SecondFactorMethod = TwoFactorMethod | 'backup'
+
+export interface RegisterResult {
+  user: User
+  nextStep: string
+  emailVerificationSent: boolean
+}
+
+// Returned by `/auth/login` when a second factor is required before the
+// session is established.
+export interface TwoFactorChallenge {
+  mfaRequired: true
+  challengeToken: string
+  methods: TwoFactorMethod[]
+  passkeys: number
+}
+
+export type LoginResult = { user: User } | TwoFactorChallenge
+
+// Narrows a login response to the pending second-factor challenge.
+export function isTwoFactorChallenge(result: LoginResult): result is TwoFactorChallenge {
+  return 'mfaRequired' in result
+}
+
+export interface TwoFactorStatus {
+  totpEnabled: boolean
+  emailOtpEnabled: boolean
+  preferredMethod: TwoFactorMethod | null
+  backupCodesRemaining: number
+  passkeys: number
+}
+
+export interface Passkey {
+  id: string
+  name: string | null
+  deviceType: string | null
+  backedUp: boolean
+  createdAt: string
+  lastUsedAt: string | null
+}
+
+export interface SessionDevice {
+  id: string
+  userAgent: string | null
+  ipAddress: string | null
+  label: string | null
+  createdAt: string
+  lastSeenAt: string
+  expiresAt: string
+  current: boolean
+}
+
+export interface PasswordResetInput {
+  token: string
+  password: string
+}
+
+export interface PasswordChangeInput {
+  currentPassword: string
+  newPassword: string
+}
+
+export interface EmailChangeInput {
+  email: string
+  password: string
+}
+
 export interface CreateAccountInput {
   name: string
   type?: AccountType
@@ -115,6 +194,127 @@ export interface TransactionQuery {
   to?: string
   limit?: number
   offset?: number
+}
+
+// --- Federated sign-in and access control -----------------------------------
+
+export type ProviderKind = 'google' | 'github' | 'microsoft' | 'apple' | 'oidc'
+
+// Minimal provider data exposed for the sign-in buttons.
+export interface LoginProvider {
+  slug: string
+  displayName: string
+  kind: ProviderKind
+}
+
+export interface LinkedIdentity {
+  id: string
+  providerId: string
+  providerSlug: string
+  providerName: string
+  kind: string
+  email: string | null
+  createdAt: string
+  lastLoginAt: string | null
+}
+
+export interface UserAccess {
+  roles: string[]
+  permissions: string[]
+}
+
+// --- Administration ---------------------------------------------------------
+
+export interface AdminProvider {
+  id: string
+  slug: string
+  displayName: string
+  kind: ProviderKind
+  enabled: boolean
+  clientId: string
+  scopes: string
+  authorizationEndpoint: string
+  tokenEndpoint: string
+  userinfoEndpoint: string | null
+  issuer: string | null
+  hasClientSecret: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ProviderPreset {
+  kind: ProviderKind
+  label: string
+  authorizationEndpoint: string
+  tokenEndpoint: string
+  userinfoEndpoint: string | null
+  issuer: string | null
+  scopes: string
+  usesFormPost: boolean
+  emailFromIdToken: boolean
+  description: string
+}
+
+export interface AdminPermission {
+  key: string
+  description: string | null
+}
+
+export interface AdminRole {
+  id: string
+  key: string
+  name: string
+  description: string | null
+  isSystem: boolean
+  permissions: string[]
+}
+
+export interface AdminUser {
+  id: string
+  email: string
+  displayName: string | null
+  emailVerified: boolean
+  createdAt: string
+  roles: Array<{ id: string; key: string; name: string }>
+}
+
+export interface CreateProviderInput {
+  slug: string
+  displayName: string
+  kind: ProviderKind
+  enabled: boolean
+  clientId: string
+  clientSecret?: string
+  scopes?: string
+  authorizationEndpoint?: string
+  tokenEndpoint?: string
+  userinfoEndpoint?: string | null
+  issuer?: string | null
+}
+
+export interface UpdateProviderInput {
+  displayName?: string
+  enabled?: boolean
+  clientId?: string
+  clientSecret?: string
+  scopes?: string
+  authorizationEndpoint?: string
+  tokenEndpoint?: string
+  userinfoEndpoint?: string | null
+  issuer?: string | null
+}
+
+export interface CreateRoleInput {
+  key: string
+  name: string
+  description?: string | null
+  permissions?: string[]
+}
+
+export interface UpdateRoleInput {
+  name?: string
+  description?: string | null
+  permissions?: string[]
 }
 
 // Error raised for any failed request, carrying the backend error code.
@@ -225,20 +425,207 @@ export function getErrorMessage(cause: unknown): string {
 }
 
 export const api = {
-  register(input: RegisterInput): Promise<{ user: User; nextStep: string }> {
+  register(input: RegisterInput): Promise<RegisterResult> {
     return request('/auth/register', { method: 'POST', body: input })
   },
-  login(input: LoginInput): Promise<{ user: User }> {
+  login(input: LoginInput): Promise<LoginResult> {
     return request('/auth/login', { method: 'POST', body: input })
   },
   logout(): Promise<{ ok: true }> {
     return request('/auth/logout', { method: 'POST' })
+  },
+  logoutAll(): Promise<{ ok: true; revoked: number }> {
+    return request('/auth/logout/all', { method: 'POST' })
   },
   getSession(): Promise<{ authenticated: boolean; user: User | null }> {
     return request('/auth/session')
   },
   me(): Promise<{ user: User }> {
     return request('/auth/me')
+  },
+
+  // Email verification
+  verifyEmail(token: string): Promise<{ ok: true; user: User }> {
+    return request('/auth/email/verify', { method: 'POST', body: { token } })
+  },
+  resendVerification(): Promise<{ ok: true; alreadyVerified: boolean }> {
+    return request('/auth/email/verify/resend', { method: 'POST' })
+  },
+
+  // Password reset and change
+  requestPasswordReset(email: string): Promise<{ ok: true }> {
+    return request('/auth/password/forgot', { method: 'POST', body: { email } })
+  },
+  resetPassword(input: PasswordResetInput): Promise<{ ok: true }> {
+    return request('/auth/password/reset', { method: 'POST', body: input })
+  },
+  changePassword(input: PasswordChangeInput): Promise<{ ok: true }> {
+    return request('/auth/password/change', { method: 'POST', body: input })
+  },
+
+  // Email address change
+  changeEmail(input: EmailChangeInput): Promise<{ ok: true; pendingEmail: string }> {
+    return request('/auth/email/change', { method: 'POST', body: input })
+  },
+  confirmEmailChange(token: string): Promise<{ ok: true; user: User }> {
+    return request('/auth/email/change/confirm', { method: 'POST', body: { token } })
+  },
+
+  // Two-factor authentication (management)
+  getTwoFactor(): Promise<{ status: TwoFactorStatus }> {
+    return request('/auth/2fa')
+  },
+  setupTotp(): Promise<{ secret: string; otpauthUri: string }> {
+    return request('/auth/2fa/totp/setup', { method: 'POST' })
+  },
+  activateTotp(code: string): Promise<{ ok: true; backupCodes: string[] }> {
+    return request('/auth/2fa/totp/activate', { method: 'POST', body: { code } })
+  },
+  disableTotp(password: string): Promise<{ ok: true; status: TwoFactorStatus }> {
+    return request('/auth/2fa/totp/disable', { method: 'POST', body: { password } })
+  },
+  setEmailOtp(enabled: boolean, password: string): Promise<{ ok: true; status: TwoFactorStatus }> {
+    return request('/auth/2fa/email', { method: 'POST', body: { enabled, password } })
+  },
+  regenerateBackupCodes(password: string): Promise<{ backupCodes: string[] }> {
+    return request('/auth/2fa/backup-codes', { method: 'POST', body: { password } })
+  },
+  setPreferredMethod(
+    method: TwoFactorMethod | null,
+  ): Promise<{ ok: true; status: TwoFactorStatus }> {
+    return request('/auth/2fa/preferred', { method: 'POST', body: { method } })
+  },
+
+  // Two-factor authentication (login challenge)
+  sendTwoFactorEmail(challengeToken: string): Promise<{ ok: true; sentTo: string }> {
+    return request('/auth/2fa/email/send', { method: 'POST', body: { challengeToken } })
+  },
+  completeTwoFactor(input: {
+    challengeToken: string
+    code: string
+    method?: SecondFactorMethod
+  }): Promise<{ user: User }> {
+    return request('/auth/2fa/challenge', { method: 'POST', body: input })
+  },
+
+  // Passkeys (WebAuthn)
+  listPasskeys(): Promise<{ passkeys: Passkey[] }> {
+    return request('/auth/passkeys')
+  },
+  createPasskeyOptions(): Promise<{
+    challengeId: string
+    options: PublicKeyCredentialCreationOptionsJSON
+  }> {
+    return request('/auth/passkeys/options', { method: 'POST' })
+  },
+  registerPasskey(input: {
+    challengeId: string
+    response: RegistrationResponseJSON
+    name?: string
+  }): Promise<{ ok: true; passkeys: Passkey[] }> {
+    return request('/auth/passkeys', { method: 'POST', body: input })
+  },
+  renamePasskey(id: string, name: string): Promise<{ ok: true }> {
+    return request(`/auth/passkeys/${encodeURIComponent(id)}`, { method: 'PATCH', body: { name } })
+  },
+  deletePasskey(id: string): Promise<{ ok: true }> {
+    return request(`/auth/passkeys/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+  createPasskeyLoginOptions(email: string): Promise<{
+    challengeId: string
+    options: PublicKeyCredentialRequestOptionsJSON
+  }> {
+    return request('/auth/passkeys/login/options', { method: 'POST', body: { email } })
+  },
+  loginWithPasskey(input: {
+    challengeId: string
+    response: AuthenticationResponseJSON
+  }): Promise<{ user: User }> {
+    return request('/auth/passkeys/login', { method: 'POST', body: input })
+  },
+
+  // Sessions and devices
+  listSessions(): Promise<{ sessions: SessionDevice[] }> {
+    return request('/auth/sessions')
+  },
+  revokeOtherSessions(): Promise<{ ok: true; revoked: number }> {
+    return request('/auth/sessions/others', { method: 'DELETE' })
+  },
+  renameSession(id: string, label: string | null): Promise<{ ok: true }> {
+    return request(`/auth/sessions/${encodeURIComponent(id)}`, { method: 'PATCH', body: { label } })
+  },
+  revokeSession(id: string): Promise<{ ok: true }> {
+    return request(`/auth/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+
+  // Federated sign-in and access
+  getAccess(): Promise<{ access: UserAccess }> {
+    return request('/auth/access')
+  },
+  listLoginProviders(): Promise<{ providers: LoginProvider[] }> {
+    return request('/auth/oauth/providers')
+  },
+  startOAuth(slug: string): Promise<{ authorizationUrl: string }> {
+    return request(`/auth/oauth/${encodeURIComponent(slug)}/start`, { method: 'POST' })
+  },
+  startIdentityLink(slug: string): Promise<{ authorizationUrl: string }> {
+    return request(`/auth/oauth/${encodeURIComponent(slug)}/link/start`, { method: 'POST' })
+  },
+  listIdentities(): Promise<{ identities: LinkedIdentity[] }> {
+    return request('/auth/identities')
+  },
+  unlinkIdentity(id: string): Promise<{ ok: true }> {
+    return request(`/auth/identities/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+
+  // Administration
+  getAdminMe(): Promise<{ user: User; access: UserAccess }> {
+    return request('/admin/me')
+  },
+  listAdminProviders(): Promise<{ providers: AdminProvider[] }> {
+    return request('/admin/providers')
+  },
+  getProviderPresets(): Promise<{ kinds: ProviderKind[]; presets: ProviderPreset[] }> {
+    return request('/admin/providers/presets')
+  },
+  createProvider(input: CreateProviderInput): Promise<{ provider: AdminProvider }> {
+    return request('/admin/providers', { method: 'POST', body: input })
+  },
+  updateProvider(id: string, input: UpdateProviderInput): Promise<{ provider: AdminProvider }> {
+    return request(`/admin/providers/${encodeURIComponent(id)}`, { method: 'PATCH', body: input })
+  },
+  deleteProvider(id: string): Promise<{ ok: true }> {
+    return request(`/admin/providers/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+  listPermissions(): Promise<{ permissions: AdminPermission[] }> {
+    return request('/admin/permissions')
+  },
+  listRoles(): Promise<{ roles: AdminRole[] }> {
+    return request('/admin/roles')
+  },
+  createRole(input: CreateRoleInput): Promise<{ role: AdminRole }> {
+    return request('/admin/roles', { method: 'POST', body: input })
+  },
+  updateRole(id: string, input: UpdateRoleInput): Promise<{ role: AdminRole }> {
+    return request(`/admin/roles/${encodeURIComponent(id)}`, { method: 'PATCH', body: input })
+  },
+  deleteRole(id: string): Promise<{ ok: true }> {
+    return request(`/admin/roles/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+  listAdminUsers(search?: string): Promise<{ users: AdminUser[] }> {
+    return request('/admin/users', { query: { search } })
+  },
+  grantRole(userId: string, roleKey: string): Promise<{ ok: true }> {
+    return request(`/admin/users/${encodeURIComponent(userId)}/roles`, {
+      method: 'POST',
+      body: { roleKey },
+    })
+  },
+  revokeRole(userId: string, roleId: string): Promise<{ ok: true }> {
+    return request(
+      `/admin/users/${encodeURIComponent(userId)}/roles/${encodeURIComponent(roleId)}`,
+      { method: 'DELETE' },
+    )
   },
 
   listAccounts(): Promise<{ accounts: Account[] }> {

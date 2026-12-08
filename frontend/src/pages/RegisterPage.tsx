@@ -12,6 +12,8 @@ import { PasswordInput } from '../components/auth/PasswordInput'
 import { PasswordStrength } from '../components/auth/PasswordStrength'
 import { AuthButton } from '../components/auth/AuthButton'
 import { AuthFeedback } from '../components/auth/AuthFeedback'
+import { AuthStatus } from '../components/auth/AuthStatus'
+import { ProviderButtons } from '../components/auth/ProviderButtons'
 
 interface FieldErrors {
   email?: string
@@ -27,6 +29,9 @@ export function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  // Holds the address a verification email was sent to; when set, the form is
+  // replaced by the "check your inbox" state.
+  const [verificationSentTo, setVerificationSentTo] = useState<string | null>(null)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
@@ -50,17 +55,43 @@ export function RegisterPage() {
     setSubmitting(true)
     try {
       const trimmedName = displayName.trim()
-      await register({
-        email,
+      const result = await register({
+        email: email.trim(),
         password,
         ...(trimmedName.length > 0 ? { displayName: trimmedName } : {}),
       })
+      if (result.emailVerificationSent) {
+        setVerificationSentTo(email.trim())
+        return
+      }
       navigate('/', { replace: true })
     } catch (cause) {
       setError(getErrorMessage(cause))
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (verificationSentTo !== null) {
+    return (
+      <AuthLayout>
+        <AuthCard title="Verify your email">
+          <AuthStatus
+            variant="success"
+            title="Your account is ready"
+            description={`We sent a verification link to ${verificationSentTo}. Open it to activate full access to your account.`}
+          >
+            <button
+              type="button"
+              className="btn btn-primary btn-block"
+              onClick={() => navigate('/', { replace: true })}
+            >
+              Continue to dashboard
+            </button>
+          </AuthStatus>
+        </AuthCard>
+      </AuthLayout>
+    )
   }
 
   return (
@@ -115,6 +146,7 @@ export function RegisterPage() {
             {submitting ? 'Creating account…' : 'Create account'}
           </AuthButton>
         </form>
+        <ProviderButtons label="Or sign up with" />
       </AuthCard>
     </AuthLayout>
   )
