@@ -4,27 +4,49 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSession } from '../session/SessionContext'
 import { getErrorMessage } from '../lib/api'
+import { isValidEmail, MIN_PASSWORD_LENGTH } from '../lib/validation'
+import { AuthLayout } from '../components/auth/AuthLayout'
+import { AuthCard } from '../components/auth/AuthCard'
+import { AuthInput } from '../components/auth/AuthInput'
+import { PasswordInput } from '../components/auth/PasswordInput'
+import { PasswordStrength } from '../components/auth/PasswordStrength'
+import { AuthButton } from '../components/auth/AuthButton'
+import { AuthFeedback } from '../components/auth/AuthFeedback'
 
-const MIN_PASSWORD_LENGTH = 8
+interface FieldErrors {
+  email?: string
+  password?: string
+}
 
 export function RegisterPage() {
   const { register } = useSession()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
+  const [password, setPassword] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
-    setError(null)
+    if (submitting) return
 
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`)
-      return
+    const nextErrors: FieldErrors = {}
+    if (email.trim().length === 0) {
+      nextErrors.email = 'Enter your email address.'
+    } else if (!isValidEmail(email)) {
+      nextErrors.email = 'Enter a valid email address.'
     }
+    if (password.length === 0) {
+      nextErrors.password = 'Choose a password.'
+    } else if (password.length < MIN_PASSWORD_LENGTH) {
+      nextErrors.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`
+    }
+    setFieldErrors(nextErrors)
+    if (Object.keys(nextErrors).length > 0) return
 
+    setError(null)
     setSubmitting(true)
     try {
       const trimmedName = displayName.trim()
@@ -42,69 +64,58 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <div className="card w-full max-w-sm p-8">
-        <h1 className="mb-6 text-2xl font-semibold text-foreground">Create account</h1>
-        <form className="space-y-4" onSubmit={handleSubmit}>
+    <AuthLayout>
+      <AuthCard
+        title="Create your account"
+        description="Set up your account to get started."
+        footer={
+          <>
+            Already have an account?{' '}
+            <Link className="link" to="/login">
+              Sign in
+            </Link>
+          </>
+        }
+      >
+        <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+          <AuthInput
+            label="Email"
+            type="email"
+            name="email"
+            autoComplete="email"
+            required
+            autoFocus
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            error={fieldErrors.email}
+          />
+          <AuthInput
+            label="Display name"
+            name="displayName"
+            autoComplete="nickname"
+            value={displayName}
+            onChange={(event) => setDisplayName(event.target.value)}
+            hint="Optional — shown in your workspace."
+          />
           <div>
-            <label className="label" htmlFor="email">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className="input"
-            />
-          </div>
-          <div>
-            <label className="label" htmlFor="displayName">
-              Display name <span className="font-normal text-subtle">(optional)</span>
-            </label>
-            <input
-              id="displayName"
-              type="text"
-              autoComplete="nickname"
-              value={displayName}
-              onChange={(event) => setDisplayName(event.target.value)}
-              className="input"
-            />
-          </div>
-          <div>
-            <label className="label" htmlFor="password">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
+            <PasswordInput
+              label="Password"
+              name="password"
               autoComplete="new-password"
               required
-              minLength={MIN_PASSWORD_LENGTH}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="input"
+              error={fieldErrors.password}
+              hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
             />
-            <p className="mt-1 text-xs text-muted">At least {MIN_PASSWORD_LENGTH} characters.</p>
+            <PasswordStrength password={password} />
           </div>
-          {error !== null && (
-            <p className="alert-danger" role="alert">
-              {error}
-            </p>
-          )}
-          <button type="submit" disabled={submitting} className="btn btn-primary btn-block">
-            {submitting ? 'Creating account...' : 'Create account'}
-          </button>
+          {error !== null && <AuthFeedback variant="error">{error}</AuthFeedback>}
+          <AuthButton loading={submitting}>
+            {submitting ? 'Creating account…' : 'Create account'}
+          </AuthButton>
         </form>
-        <p className="mt-6 text-center text-sm text-muted">
-          Already have an account?{' '}
-          <Link className="link" to="/login">
-            Sign in
-          </Link>
-        </p>
-      </div>
-    </div>
+      </AuthCard>
+    </AuthLayout>
   )
 }

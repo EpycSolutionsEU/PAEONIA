@@ -2,6 +2,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/AppLayout'
 import { RequireAuth } from './components/RequireAuth'
+import { LoadingState } from './components/auth/LoadingState'
 import { useSession } from './session/SessionContext'
 import { AccountsPage } from './pages/AccountsPage'
 import { DashboardPage } from './pages/DashboardPage'
@@ -15,11 +16,7 @@ function HomeRedirect() {
   const { user, loading } = useSession()
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-muted">
-        Loading...
-      </div>
-    )
+    return <LoadingState />
   }
 
   return <Navigate to={user !== null ? '/' : '/login'} replace />

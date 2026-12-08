@@ -154,6 +154,14 @@ interface RequestOptions {
 
 const API_BASE_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:3001'
 
+// Invoked whenever the backend rejects a request as unauthenticated (401).
+// The session layer uses it to drop a session that has expired.
+let unauthorizedHandler: (() => void) | null = null
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -195,6 +203,9 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   if (isApiErrorBody(payload)) {
+    if (response.status === 401) {
+      unauthorizedHandler?.()
+    }
     throw new ApiError(payload.error, payload.code, response.status, payload.requestId)
   }
   if (!response.ok) {
