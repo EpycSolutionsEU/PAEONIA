@@ -257,6 +257,43 @@ export interface TransactionQuery {
   offset?: number
 }
 
+// --- Dashboard aggregation --------------------------------------------------
+
+// The dashboard summary is derived on the backend from the user's own accounts
+// and transactions. Amounts stay decimal strings so no precision is lost on the
+// way to the client.
+export interface DashboardPeriod {
+  from: string
+  to: string
+  months: number
+}
+
+export interface DashboardTotals {
+  income: string
+  expenses: string
+  net: string
+}
+
+export interface DashboardMonth {
+  month: string
+  income: string
+  expenses: string
+  net: string
+}
+
+export interface DashboardCategory {
+  category: string
+  total: string
+  count: number
+}
+
+export interface DashboardSummary {
+  period: DashboardPeriod
+  totals: DashboardTotals
+  monthly: DashboardMonth[]
+  categories: DashboardCategory[]
+}
+
 // --- Federated sign-in and access control -----------------------------------
 
 export type ProviderKind = 'google' | 'github' | 'microsoft' | 'apple' | 'oidc'
@@ -716,6 +753,11 @@ export const api = {
       `/admin/users/${encodeURIComponent(userId)}/roles/${encodeURIComponent(roleId)}`,
       { method: 'DELETE' },
     )
+  },
+
+  // Dashboard
+  getDashboard(months?: number): Promise<{ summary: DashboardSummary }> {
+    return request('/dashboard', { query: { months } })
   },
 
   listAccounts(): Promise<{ accounts: Account[] }> {

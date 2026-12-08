@@ -182,6 +182,28 @@
     @apply rounded-2xl border border-border bg-surface shadow-card;
   }
 
+  /* Dashboard panels: a compact header row above a padded body. */
+  .panel-head {
+    @apply flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4;
+  }
+
+  .panel-title {
+    @apply text-sm font-semibold text-foreground;
+  }
+
+  .panel-description {
+    @apply text-xs text-muted;
+  }
+
+  .panel-body {
+    @apply p-5;
+  }
+
+  /* Financial figures only line up when every digit has the same width. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
   /* The framed surface that holds an authentication form. */
   .auth-card {
     @apply rounded-2xl border border-border bg-surface p-5 shadow-pop sm:p-6;
