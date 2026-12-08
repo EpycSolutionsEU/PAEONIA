@@ -48,3 +48,15 @@ export class ConflictError extends AppError {
     this.name = 'ConflictError'
   }
 }
+
+// Used by the authentication rate limiter. Carries the number of seconds the
+// client should wait before retrying (surfaced as a `Retry-After` header).
+export class TooManyRequestsError extends AppError {
+  readonly retryAfterSeconds: number
+
+  constructor(message = 'Too many attempts. Please try again later.', retryAfterSeconds = 60) {
+    super(429, 'too_many_requests', message)
+    this.name = 'TooManyRequestsError'
+    this.retryAfterSeconds = retryAfterSeconds
+  }
+}

@@ -75,4 +75,221 @@ export const migrations: Migration[] = [
       CREATE INDEX transactions_booked_at_idx ON transactions (booked_at);
     `,
   },
+  {
+    id: 3,
+    name: 'add_authentication_security',
+    sql: `
+      ALTER TABLE users ADD COLUMN email_verified_at TIMESTAMPTZ;
+      ALTER TABLE users ADD COLUMN password_changed_at TIMESTAMPTZ;
+
+      ALTER TABLE sessions ADD COLUMN user_agent TEXT;
+      ALTER TABLE sessions ADD COLUMN ip_address TEXT;
+      ALTER TABLE sessions ADD COLUMN label TEXT;
+      ALTER TABLE sessions ADD COLUMN last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now();
+
+      CREATE TABLE auth_tokens (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        type TEXT NOT NULL,
+        token_hash TEXT NOT NULL UNIQUE,
+        target TEXT,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        expires_at TIMESTAMPTZ NOT NULL,
+        consumed_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        CONSTRAINT auth_tokens_type_check
+          CHECK (type IN (
+            'email_verification',
+            'password_reset',
+            'email_change',
+            'two_factor_email',
+            'two_factor_challenge'
+          ))
+      );
+
+      CREATE INDEX auth_tokens_user_id_idx ON auth_tokens (user_id);
+      CREATE INDEX auth_tokens_type_idx ON auth_tokens (type);
+
+      CREATE TABLE two_factor_settings (
+        user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        totp_secret TEXT,
+        totp_enabled_at TIMESTAMPTZ,
+        email_otp_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+        preferred_method TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        CONSTRAINT two_factor_settings_method_check
+          CHECK (preferred_method IS NULL OR preferred_method IN ('totp', 'email'))
+      );
+
+      CREATE TABLE two_factor_backup_codes (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        code_hash TEXT NOT NULL,
+        used_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+
+      CREATE INDEX two_factor_backup_codes_user_id_idx ON two_factor_backup_codes (user_id);
+
+      CREATE TABLE webauthn_credentials (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        credential_id TEXT NOT NULL UNIQUE,
+        public_key BYTEA NOT NULL,
+        counter BIGINT NOT NULL DEFAULT 0,
+        transports TEXT,
+        device_type TEXT,
+        backed_up BOOLEAN NOT NULL DEFAULT FALSE,
+        name TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        last_used_at TIMESTAMPTZ
+      );
+
+      CREATE INDEX webauthn_credentials_user_id_idx ON webauthn_credentials (user_id);
+
+      CREATE TABLE webauthn_challenges (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+        challenge TEXT NOT NULL,
+        type TEXT NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        CONSTRAINT webauthn_challenges_type_check
+          CHECK (type IN ('registration', 'authentication'))
+      );
+
+      CREATE INDEX webauthn_challenges_expires_at_idx ON webauthn_challenges (expires_at);
+
+      CREATE TABLE auth_events (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+        type TEXT NOT NULL,
+        ip_address TEXT,
+        user_agent TEXT,
+        metadata JSONB,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+
+      CREATE INDEX auth_events_user_id_idx ON auth_events (user_id);
+      CREATE INDEX auth_events_created_at_idx ON auth_events (created_at);
+    `,
+  },
+  {
+    id: 4,
+    name: 'create_access_control_and_federated_login',
+    sql: `
+      -- Accounts created through a federated provider do not have a usable
+      -- password until one is set through the reset or change flow.
+      ALTER TABLE users ADD COLUMN has_password BOOLEAN NOT NULL DEFAULT TRUE;
+
+      -- Role-based access control. Roles bundle permissions; permissions are
+      -- identified by a stable dotted key ("providers.write").
+      CREATE TABLE roles (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        key TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        description TEXT,
+        is_system BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+
+      CREATE TABLE permissions (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        key TEXT NOT NULL UNIQUE,
+        description TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+
+      CREATE TABLE role_permissions (
+        role_id UUID NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
+        permission_id UUID NOT NULL REFERENCES permissions(id) ON DELETE CASCADE,
+        PRIMARY KEY (role_id, permission_id)
+      );
+
+      CREATE TABLE user_roles (
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        role_id UUID NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
+        granted_by UUID REFERENCES users(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (user_id, role_id)
+      );
+
+      CREATE INDEX user_roles_role_id_idx ON user_roles (role_id);
+
+      INSERT INTO permissions (key, description) VALUES
+        ('admin.access', 'Access the administration area.'),
+        ('users.read', 'View user accounts and their role assignments.'),
+        ('users.write', 'Grant and revoke roles for user accounts.'),
+        ('roles.read', 'View roles and their permissions.'),
+        ('roles.write', 'Create, modify and delete roles and their permission grants.'),
+        ('providers.read', 'View configured authentication providers.'),
+        ('providers.write', 'Create, modify and delete authentication providers.');
+
+      INSERT INTO roles (key, name, description, is_system) VALUES
+        ('admin', 'Administrator', 'Full access to every administrative capability.', TRUE),
+        ('user', 'User', 'Standard account without administrative access.', TRUE);
+
+      -- The administrator role holds every permission. New permissions added in
+      -- later migrations MUST be granted to this role explicitly.
+      INSERT INTO role_permissions (role_id, permission_id)
+        SELECT r.id, p.id FROM roles r CROSS JOIN permissions p WHERE r.key = 'admin';
+
+      -- Federated identity providers, managed from the administration area. The
+      -- client secret is stored AES-256-GCM encrypted (see auth/crypto.ts).
+      CREATE TABLE auth_providers (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        slug TEXT NOT NULL UNIQUE,
+        display_name TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        enabled BOOLEAN NOT NULL DEFAULT FALSE,
+        client_id TEXT NOT NULL,
+        client_secret TEXT NOT NULL,
+        scopes TEXT NOT NULL,
+        authorization_endpoint TEXT NOT NULL,
+        token_endpoint TEXT NOT NULL,
+        userinfo_endpoint TEXT,
+        issuer TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        CONSTRAINT auth_providers_kind_check
+          CHECK (kind IN ('google', 'github', 'microsoft', 'apple', 'oidc')),
+        CONSTRAINT auth_providers_slug_check
+          CHECK (slug ~ '^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$')
+      );
+
+      -- A link between a local user and an identity held by a provider.
+      CREATE TABLE user_identities (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        provider_id UUID NOT NULL REFERENCES auth_providers(id) ON DELETE CASCADE,
+        subject TEXT NOT NULL,
+        email TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        last_login_at TIMESTAMPTZ,
+        CONSTRAINT user_identities_provider_subject_unique UNIQUE (provider_id, subject)
+      );
+
+      CREATE INDEX user_identities_user_id_idx ON user_identities (user_id);
+      CREATE INDEX user_identities_provider_id_idx ON user_identities (provider_id);
+
+      -- Short-lived, single-use OAuth authorization requests (CSRF state and
+      -- PKCE code verifier). Purged once expired or consumed.
+      CREATE TABLE oauth_authorization_requests (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        state TEXT NOT NULL UNIQUE,
+        provider_id UUID NOT NULL REFERENCES auth_providers(id) ON DELETE CASCADE,
+        code_verifier TEXT NOT NULL,
+        nonce TEXT NOT NULL,
+        redirect_uri TEXT NOT NULL,
+        link_user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+        expires_at TIMESTAMPTZ NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+
+      CREATE INDEX oauth_authorization_requests_expires_at_idx
+        ON oauth_authorization_requests (expires_at);
+    `,
+  },
 ]

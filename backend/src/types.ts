@@ -2,13 +2,21 @@
 import type { Config } from './config.js'
 import type { Db } from './common/db.js'
 import type { Redis } from 'ioredis'
+import type { Mailer } from './auth/mailer.js'
+import type { RateLimiter } from './auth/rate-limit.js'
 
 // The runtime context shared by all routes.
 export interface AppContext {
   config: Config
   db: Db
   redis: Redis | null
+  mailer: Mailer
+  rateLimiter: RateLimiter
 }
+
+// The infrastructure a caller must supply to build the application. The mail
+// transport and rate limiter are derived from configuration inside `buildApp`.
+export type AppDependencies = Omit<AppContext, 'mailer' | 'rateLimiter'>
 
 export interface PublicUser {
   id: string

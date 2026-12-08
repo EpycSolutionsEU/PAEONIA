@@ -37,9 +37,45 @@ test('loadConfig rejects COOKIE_SAME_SITE=None outside production', () => {
 })
 
 test('loadConfig allows COOKIE_SAME_SITE=None in production', () => {
-  const config = loadConfig({ ...baseEnv, NODE_ENV: 'production', COOKIE_SAME_SITE: 'None' })
+  const config = loadConfig({
+    ...baseEnv,
+    NODE_ENV: 'production',
+    COOKIE_SAME_SITE: 'None',
+    MAIL_TRANSPORT: 'smtp',
+    SMTP_HOST: 'smtp.example.com',
+  })
   assert.equal(config.cookieSameSite, 'none')
   assert.equal(config.isProduction, true)
+  assert.equal(config.mail.transport, 'smtp')
+})
+
+test('loadConfig rejects the log mail transport in production', () => {
+  assert.throws(
+    () => loadConfig({ ...baseEnv, NODE_ENV: 'production' }),
+    /MAIL_TRANSPORT=log is not allowed in production/,
+  )
+})
+
+test('loadConfig requires SMTP credentials and host together', () => {
+  assert.throws(
+    () => loadConfig({ ...baseEnv, MAIL_TRANSPORT: 'smtp' }),
+    /SMTP_HOST is required/,
+  )
+  assert.throws(
+    () => loadConfig({ ...baseEnv, MAIL_TRANSPORT: 'smtp', SMTP_HOST: 'smtp.example.com', SMTP_USER: 'u' }),
+    /SMTP_USER and SMTP_PASSWORD must be provided together/,
+  )
+})
+
+test('loadConfig applies authentication token and rate-limit defaults', () => {
+  const config = loadConfig({ ...baseEnv })
+  assert.equal(config.mail.transport, 'log')
+  assert.equal(config.tokenTtl.emailVerificationHours, 24)
+  assert.equal(config.tokenTtl.passwordResetMinutes, 60)
+  assert.equal(config.tokenTtl.emailOtpMinutes, 10)
+  assert.equal(config.tokenTtl.twoFactorChallengeMinutes, 10)
+  assert.equal(config.rateLimit.maxAttempts, 10)
+  assert.equal(config.webauthn.rpName, 'PAEONIA')
 })
 
 test('loadConfig parses CORS origins and validates the port', () => {
