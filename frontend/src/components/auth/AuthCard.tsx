@@ -1,4 +1,7 @@
-// The single card that frames an authentication form.
+// The framed surface that holds an authentication form.
+//
+// The header is left aligned and the content keeps a comfortable rhythm so
+// every step of the authentication journey shares the same frame.
 import type { ReactNode } from 'react'
 
 interface AuthCardProps {
@@ -10,16 +13,18 @@ interface AuthCardProps {
 
 export function AuthCard({ title, description, children, footer }: AuthCardProps) {
   return (
-    <section className="card p-6 sm:p-8">
-      <header className="mb-6 space-y-1.5 text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">{title}</h1>
-        {description !== undefined && <p className="text-sm text-muted">{description}</p>}
+    <section className="auth-card">
+      <header className="mb-7 space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
+          {title}
+        </h1>
+        {description !== undefined && (
+          <p className="text-sm leading-relaxed text-muted">{description}</p>
+        )}
       </header>
       {children}
       {footer !== undefined && (
-        <div className="mt-6 border-t border-border pt-4 text-center text-sm text-muted">
-          {footer}
-        </div>
+        <div className="mt-7 border-t border-border pt-5 text-sm text-muted">{footer}</div>
       )}
     </section>
   )
