@@ -12,9 +12,11 @@ import { AdminProvidersPage } from './pages/admin/AdminProvidersPage'
 import { AdminRolesPage } from './pages/admin/AdminRolesPage'
 import { AdminUsersPage } from './pages/admin/AdminUsersPage'
 import { ConfirmEmailPage } from './pages/ConfirmEmailPage'
+import { CloudPage } from './pages/CloudPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { ImportPage } from './pages/ImportPage'
+import { InsightsPage } from './pages/InsightsPage'
 import { LoginPage } from './pages/LoginPage'
 import { MfaChallengePage } from './pages/MfaChallengePage'
 import { OauthCallbackPage } from './pages/OauthCallbackPage'
@@ -51,6 +53,8 @@ export default function App() {
           <Route index element={<DashboardPage />} />
           <Route path="accounts" element={<AccountsPage />} />
           <Route path="transactions" element={<TransactionsPage />} />
+          <Route path="insights" element={<InsightsPage />} />
+          <Route path="cloud" element={<CloudPage />} />
           <Route path="import" element={<ImportPage />} />
           <Route path="account" element={<AccountPage />} />
           <Route path="security" element={<SecurityPage />} />

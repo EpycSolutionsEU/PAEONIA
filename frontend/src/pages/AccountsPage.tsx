@@ -2,10 +2,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Upload } from 'lucide-react'
 import { ACCOUNT_TYPES, api, getErrorMessage } from '../lib/api'
 import type { Account, AccountType } from '../lib/api'
 import { formatAmount } from '../lib/format'
 import { Select } from '../components/ui/Select'
+import { SectionNav } from '../components/navigation/SectionNav'
 
 interface CreateFormState {
   name: string
@@ -132,7 +134,10 @@ export function AccountsPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold text-foreground">{t('profile.accounts.title')}</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold text-foreground">{t('profile.accounts.title')}</h1>
+        <SectionNav links={[{ to: '/import', labelKey: 'app.sections.import', icon: Upload }]} />
+      </div>
 
       <form
         className="card mb-8 grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-5 lg:items-end"

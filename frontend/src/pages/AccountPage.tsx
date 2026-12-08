@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ShieldCheck } from 'lucide-react'
 import { api, getErrorMessage } from '../lib/api'
 import type { CloudPreferences, ProfileOverview } from '../lib/api'
 import { useSession } from '../session/SessionContext'
@@ -13,6 +14,7 @@ import { Spinner } from '../components/auth/Spinner'
 import { ProfileFields } from '../components/account/ProfileFields'
 import type { ProfileFormValues } from '../components/account/ProfileFields'
 import { CloudPreferenceFields } from '../components/account/CloudPreferenceFields'
+import { SectionNav } from '../components/navigation/SectionNav'
 
 const EMPTY_VALUES: ProfileFormValues = {
   displayName: '',
@@ -123,9 +125,14 @@ export function AccountPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-foreground">{t('profile.page.title')}</h1>
-        <p className="mt-1 text-sm text-muted">{t('profile.page.subtitle')}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-foreground">{t('profile.page.title')}</h1>
+          <p className="mt-1 text-sm text-muted">{t('profile.page.subtitle')}</p>
+        </div>
+        <SectionNav
+          links={[{ to: '/security', labelKey: 'app.sections.security', icon: ShieldCheck }]}
+        />
       </div>
 
       <section className="card p-6">

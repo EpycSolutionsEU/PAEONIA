@@ -1,6 +1,7 @@
 // Account security hub: password, email, two-factor, passkeys and sessions.
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { UserRound } from 'lucide-react'
 import { api, getErrorMessage } from '../lib/api'
 import { useSession } from '../session/SessionContext'
 import { EmailSection } from '../components/security/EmailSection'
@@ -9,6 +10,7 @@ import { PasskeysSection } from '../components/security/PasskeysSection'
 import { PasswordSection } from '../components/security/PasswordSection'
 import { SessionsSection } from '../components/security/SessionsSection'
 import { TwoFactorSection } from '../components/security/TwoFactorSection'
+import { SectionNav } from '../components/navigation/SectionNav'
 
 export function SecurityPage() {
   const { t } = useTranslation()
@@ -39,9 +41,14 @@ export function SecurityPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-foreground">{t('security.page.title')}</h1>
-        <p className="mt-1 text-sm text-muted">{t('security.page.subtitle')}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-foreground">{t('security.page.title')}</h1>
+          <p className="mt-1 text-sm text-muted">{t('security.page.subtitle')}</p>
+        </div>
+        <SectionNav
+          links={[{ to: '/account', labelKey: 'app.sections.profile', icon: UserRound }]}
+        />
       </div>
 
       {user !== null && !user.emailVerified && (
