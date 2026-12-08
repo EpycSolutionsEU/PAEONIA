@@ -38,7 +38,7 @@ export function DashboardPage() {
 
   if (error !== null) {
     return (
-      <p className="rounded-md bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">
+      <p className="alert-danger" role="alert">
         {error}
       </p>
     )
@@ -61,7 +61,7 @@ export function DashboardPage() {
 
 function MetricCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-border bg-surface p-6 shadow-sm">
+    <div className="card p-6">
       <p className="text-sm font-medium text-muted">{label}</p>
       <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
     </div>

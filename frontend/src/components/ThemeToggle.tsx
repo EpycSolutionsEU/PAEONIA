@@ -12,7 +12,7 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={label}
       title={label}
-      className="rounded-md border border-border px-2.5 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted"
+      className="btn btn-secondary btn-sm"
     >
       {isDark ? 'Light' : 'Dark'}
     </button>

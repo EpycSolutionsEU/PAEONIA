@@ -29,11 +29,11 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm rounded-xl border border-border bg-surface p-8 shadow-sm">
+      <div className="card w-full max-w-sm p-8">
         <h1 className="mb-6 text-2xl font-semibold text-foreground">Sign in</h1>
         <form className="space-y-4" onSubmit={handleSubmit}>
           <div>
-            <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="email">
+            <label className="label" htmlFor="email">
               Email
             </label>
             <input
@@ -43,11 +43,11 @@ export function LoginPage() {
               required
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              className="input"
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="password">
+            <label className="label" htmlFor="password">
               Password
             </label>
             <input
@@ -57,25 +57,21 @@ export function LoginPage() {
               required
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              className="input"
             />
           </div>
           {error !== null && (
-            <p className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">
+            <p className="alert-danger" role="alert">
               {error}
             </p>
           )}
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          <button type="submit" disabled={submitting} className="btn btn-primary btn-block">
             {submitting ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
         <p className="mt-6 text-center text-sm text-muted">
           No account yet?{' '}
-          <Link className="font-medium text-foreground underline" to="/register">
+          <Link className="link" to="/register">
             Create one
           </Link>
         </p>

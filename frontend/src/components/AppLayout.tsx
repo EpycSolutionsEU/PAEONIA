@@ -30,7 +30,7 @@ export function AppLayout() {
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-3">
           <div className="flex items-center gap-8">
-            <span className="text-lg font-semibold text-foreground">PAEONIA</span>
+            <span className="text-lg font-semibold tracking-tight text-foreground">PAEONIA</span>
             <nav className="flex items-center gap-2">
               {NAV_ITEMS.map((item) => (
                 <NavLink
@@ -38,11 +38,7 @@ export function AppLayout() {
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-primary text-white'
-                        : 'text-muted hover:bg-surface-muted hover:text-foreground'
-                    }`
+                    `nav-link${isActive ? ' nav-link-active' : ''}`
                   }
                 >
                   {item.label}
@@ -55,11 +51,7 @@ export function AppLayout() {
               <span className="text-sm text-muted">{user.displayName ?? user.email}</span>
             )}
             <ThemeToggle />
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-surface-muted"
-            >
+            <button type="button" onClick={handleLogout} className="btn btn-secondary btn-sm">
               Logout
             </button>
           </div>

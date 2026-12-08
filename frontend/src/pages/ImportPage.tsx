@@ -72,16 +72,16 @@ export function ImportPage() {
     <div>
       <h1 className="mb-6 text-2xl font-semibold text-foreground">Import</h1>
 
-      <div className="space-y-4 rounded-xl border border-border bg-surface p-6 shadow-sm">
+      <div className="card space-y-4 p-6">
         <div>
-          <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="import-account">
+          <label className="label" htmlFor="import-account">
             Account
           </label>
           <select
             id="import-account"
             value={accountId}
             onChange={(event) => setAccountId(event.target.value)}
-            className="w-full max-w-sm rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            className="input max-w-sm"
           >
             <option value="" disabled>
               Select an account
@@ -95,7 +95,7 @@ export function ImportPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="import-file">
+          <label className="label" htmlFor="import-file">
             CSV file
           </label>
           <input
@@ -103,7 +103,7 @@ export function ImportPage() {
             type="file"
             accept=".csv,text/csv,text/plain"
             onChange={handleFileChange}
-            className="block w-full max-w-sm text-sm text-foreground"
+            className="block w-full max-w-sm text-sm text-muted file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-primary-hover"
           />
           {fileName !== null && (
             <p className="mt-1 text-xs text-muted">Loaded file: {fileName}</p>
@@ -111,7 +111,7 @@ export function ImportPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="import-content">
+          <label className="label" htmlFor="import-content">
             Or paste CSV content
           </label>
           <textarea
@@ -120,7 +120,7 @@ export function ImportPage() {
             value={content}
             onChange={(event) => setContent(event.target.value)}
             placeholder={'date,amount,description,counterparty,category\n2026-01-15,12.34,Coffee,Cafe,Food'}
-            className="w-full rounded-md border border-border px-3 py-2 font-mono text-xs focus:border-primary focus:outline-none"
+            className="input font-mono text-xs"
           />
         </div>
 
@@ -128,20 +128,20 @@ export function ImportPage() {
           type="button"
           disabled={importing}
           onClick={() => void handleImport()}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-primary"
         >
           {importing ? 'Importing...' : 'Import'}
         </button>
       </div>
 
       {error !== null && (
-        <p className="mt-6 rounded-md bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">
+        <p className="alert-danger mt-6" role="alert">
           {error}
         </p>
       )}
 
       {result !== null && (
-        <div className="mt-6 rounded-xl border border-border bg-surface p-6 shadow-sm">
+        <div className="card mt-6 p-6">
           <h2 className="mb-4 text-lg font-semibold text-foreground">Import result</h2>
           <div className="grid gap-4 sm:grid-cols-3">
             <ResultMetric label="Imported" value={result.imported} />

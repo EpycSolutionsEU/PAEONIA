@@ -135,11 +135,11 @@ export function AccountsPage() {
       <h1 className="mb-6 text-2xl font-semibold text-foreground">Accounts</h1>
 
       <form
-        className="mb-8 grid gap-4 rounded-xl border border-border bg-surface p-6 shadow-sm sm:grid-cols-2 lg:grid-cols-5 lg:items-end"
+        className="card mb-8 grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-5 lg:items-end"
         onSubmit={handleCreate}
       >
         <div className="lg:col-span-2">
-          <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="new-name">
+          <label className="label" htmlFor="new-name">
             Name
           </label>
           <input
@@ -148,18 +148,18 @@ export function AccountsPage() {
             required
             value={form.name}
             onChange={(event) => setForm({ ...form, name: event.target.value })}
-            className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            className="input"
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="new-type">
+          <label className="label" htmlFor="new-type">
             Type
           </label>
           <select
             id="new-type"
             value={form.type}
             onChange={(event) => setForm({ ...form, type: event.target.value as AccountType })}
-            className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            className="input"
           >
             {ACCOUNT_TYPES.map((type) => (
               <option key={type} value={type}>
@@ -169,7 +169,7 @@ export function AccountsPage() {
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="new-currency">
+          <label className="label" htmlFor="new-currency">
             Currency
           </label>
           <input
@@ -178,14 +178,11 @@ export function AccountsPage() {
             maxLength={3}
             value={form.currency}
             onChange={(event) => setForm({ ...form, currency: event.target.value })}
-            className="w-full rounded-md border border-border px-3 py-2 text-sm uppercase focus:border-primary focus:outline-none"
+            className="input uppercase"
           />
         </div>
         <div>
-          <label
-            className="mb-1 block text-sm font-medium text-foreground"
-            htmlFor="new-opening-balance"
-          >
+          <label className="label" htmlFor="new-opening-balance">
             Opening balance
           </label>
           <input
@@ -194,22 +191,18 @@ export function AccountsPage() {
             inputMode="decimal"
             value={form.openingBalance}
             onChange={(event) => setForm({ ...form, openingBalance: event.target.value })}
-            className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            className="input"
           />
         </div>
         <div className="lg:col-span-5">
-          <button
-            type="submit"
-            disabled={creating}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          <button type="submit" disabled={creating} className="btn btn-primary">
             {creating ? 'Creating...' : 'Create account'}
           </button>
         </div>
       </form>
 
       {error !== null && (
-        <p className="mb-4 rounded-md bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">
+        <p className="alert-danger mb-4" role="alert">
           {error}
         </p>
       )}
@@ -219,7 +212,7 @@ export function AccountsPage() {
       ) : accounts.length === 0 ? (
         <p className="text-muted">No accounts yet. Create your first account above.</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-sm">
+        <div className="card overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-border bg-surface-muted text-xs uppercase text-muted">
               <tr>
@@ -240,7 +233,7 @@ export function AccountsPage() {
                         type="text"
                         value={editForm.name}
                         onChange={(event) => setEditForm({ ...editForm, name: event.target.value })}
-                        className="w-full rounded-md border border-border px-2 py-1 text-sm"
+                        className="input px-2 py-1"
                       />
                     </td>
                     <td className="px-4 py-2">
@@ -249,7 +242,7 @@ export function AccountsPage() {
                         onChange={(event) =>
                           setEditForm({ ...editForm, type: event.target.value as AccountType })
                         }
-                        className="rounded-md border border-border px-2 py-1 text-sm"
+                        className="input w-auto px-2 py-1"
                       >
                         {ACCOUNT_TYPES.map((type) => (
                           <option key={type} value={type}>
@@ -266,7 +259,7 @@ export function AccountsPage() {
                         onChange={(event) =>
                           setEditForm({ ...editForm, currency: event.target.value })
                         }
-                        className="w-20 rounded-md border border-border px-2 py-1 text-sm uppercase"
+                        className="input w-20 px-2 py-1 uppercase"
                       />
                     </td>
                     <td className="px-4 py-2 text-right text-foreground">
@@ -276,6 +269,7 @@ export function AccountsPage() {
                       <label className="flex items-center gap-2 text-foreground">
                         <input
                           type="checkbox"
+                          className="accent-primary"
                           checked={editForm.archived}
                           onChange={(event) =>
                             setEditForm({ ...editForm, archived: event.target.checked })
@@ -290,7 +284,7 @@ export function AccountsPage() {
                           type="button"
                           disabled={busy}
                           onClick={() => void saveEdit(account.id)}
-                          className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-white transition-colors hover:bg-primary-hover active:bg-primary-active disabled:opacity-60"
+                          className="btn btn-primary btn-sm"
                         >
                           Save
                         </button>
@@ -298,7 +292,7 @@ export function AccountsPage() {
                           type="button"
                           disabled={busy}
                           onClick={cancelEditing}
-                          className="rounded-md border border-border px-3 py-1 text-xs font-medium text-foreground hover:bg-surface-muted"
+                          className="btn btn-secondary btn-sm"
                         >
                           Cancel
                         </button>
@@ -314,13 +308,7 @@ export function AccountsPage() {
                       {formatAmount(account.balance, account.currency)}
                     </td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                          account.archived
-                            ? 'bg-surface-muted text-muted'
-                            : 'bg-success/15 text-success'
-                        }`}
-                      >
+                      <span className={`badge ${account.archived ? 'badge-neutral' : 'badge-success'}`}>
                         {account.archived ? 'Archived' : 'Active'}
                       </span>
                     </td>
@@ -329,7 +317,7 @@ export function AccountsPage() {
                         <button
                           type="button"
                           onClick={() => startEditing(account)}
-                          className="rounded-md border border-border px-3 py-1 text-xs font-medium text-foreground hover:bg-surface-muted"
+                          className="btn btn-secondary btn-sm"
                         >
                           Edit
                         </button>
@@ -337,7 +325,7 @@ export function AccountsPage() {
                           type="button"
                           disabled={busy}
                           onClick={() => void handleDelete(account)}
-                          className="rounded-md border border-danger/40 px-3 py-1 text-xs font-medium text-danger hover:bg-danger/10 disabled:opacity-60"
+                          className="btn btn-danger btn-sm"
                         >
                           Delete
                         </button>
