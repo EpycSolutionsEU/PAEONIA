@@ -33,12 +33,12 @@ export function DashboardPage() {
   const totalBalance = activeAccounts.reduce((sum, account) => sum + Number(account.balance), 0)
 
   if (loading) {
-    return <p className="text-slate-500">Loading dashboard...</p>
+    return <p className="text-muted">Loading dashboard...</p>
   }
 
   if (error !== null) {
     return (
-      <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+      <p className="rounded-md bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">
         {error}
       </p>
     )
@@ -46,7 +46,7 @@ export function DashboardPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold text-slate-900">Dashboard</h1>
+      <h1 className="mb-6 text-2xl font-semibold text-foreground">Dashboard</h1>
       <div className="grid gap-4 sm:grid-cols-3">
         <MetricCard label="Accounts" value={String(accounts.length)} />
         <MetricCard
@@ -61,9 +61,9 @@ export function DashboardPage() {
 
 function MetricCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <p className="text-sm font-medium text-slate-500">{label}</p>
-      <p className="mt-2 text-2xl font-semibold text-slate-900">{value}</p>
+    <div className="rounded-xl border border-border bg-surface p-6 shadow-sm">
+      <p className="text-sm font-medium text-muted">{label}</p>
+      <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
     </div>
   )
 }

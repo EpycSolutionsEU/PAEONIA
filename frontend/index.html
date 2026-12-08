@@ -4,6 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PAEONIA</title>
+    <script>
+      // Apply the stored or system theme before first paint to avoid a flash.
+      (function () {
+        try {
+          var stored = window.localStorage.getItem('paeonia-theme')
+          var theme =
+            stored === 'light' || stored === 'dark'
+              ? stored
+              : window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+          document.documentElement.classList.toggle('dark', theme === 'dark')
+          document.documentElement.style.colorScheme = theme
+        } catch (error) {
+          // Ignore storage access errors and fall back to the default theme.
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

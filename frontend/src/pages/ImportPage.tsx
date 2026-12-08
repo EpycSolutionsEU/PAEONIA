@@ -70,18 +70,18 @@ export function ImportPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold text-slate-900">Import</h1>
+      <h1 className="mb-6 text-2xl font-semibold text-foreground">Import</h1>
 
-      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="space-y-4 rounded-xl border border-border bg-surface p-6 shadow-sm">
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="import-account">
+          <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="import-account">
             Account
           </label>
           <select
             id="import-account"
             value={accountId}
             onChange={(event) => setAccountId(event.target.value)}
-            className="w-full max-w-sm rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+            className="w-full max-w-sm rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
           >
             <option value="" disabled>
               Select an account
@@ -95,7 +95,7 @@ export function ImportPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="import-file">
+          <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="import-file">
             CSV file
           </label>
           <input
@@ -103,15 +103,15 @@ export function ImportPage() {
             type="file"
             accept=".csv,text/csv,text/plain"
             onChange={handleFileChange}
-            className="block w-full max-w-sm text-sm text-slate-700"
+            className="block w-full max-w-sm text-sm text-foreground"
           />
           {fileName !== null && (
-            <p className="mt-1 text-xs text-slate-500">Loaded file: {fileName}</p>
+            <p className="mt-1 text-xs text-muted">Loaded file: {fileName}</p>
           )}
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="import-content">
+          <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="import-content">
             Or paste CSV content
           </label>
           <textarea
@@ -120,7 +120,7 @@ export function ImportPage() {
             value={content}
             onChange={(event) => setContent(event.target.value)}
             placeholder={'date,amount,description,counterparty,category\n2026-01-15,12.34,Coffee,Cafe,Food'}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-xs focus:border-slate-900 focus:outline-none"
+            className="w-full rounded-md border border-border px-3 py-2 font-mono text-xs focus:border-primary focus:outline-none"
           />
         </div>
 
@@ -128,21 +128,21 @@ export function ImportPage() {
           type="button"
           disabled={importing}
           onClick={() => void handleImport()}
-          className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-60"
         >
           {importing ? 'Importing...' : 'Import'}
         </button>
       </div>
 
       {error !== null && (
-        <p className="mt-6 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+        <p className="mt-6 rounded-md bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">
           {error}
         </p>
       )}
 
       {result !== null && (
-        <div className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold text-slate-900">Import result</h2>
+        <div className="mt-6 rounded-xl border border-border bg-surface p-6 shadow-sm">
+          <h2 className="mb-4 text-lg font-semibold text-foreground">Import result</h2>
           <div className="grid gap-4 sm:grid-cols-3">
             <ResultMetric label="Imported" value={result.imported} />
             <ResultMetric label="Skipped" value={result.skipped} />
@@ -150,8 +150,8 @@ export function ImportPage() {
           </div>
           {result.errors.length > 0 && (
             <div className="mt-6">
-              <h3 className="mb-2 text-sm font-semibold text-slate-900">Errors</h3>
-              <ul className="space-y-1 text-sm text-red-700">
+              <h3 className="mb-2 text-sm font-semibold text-foreground">Errors</h3>
+              <ul className="space-y-1 text-sm text-danger">
                 {result.errors.map((entry) => (
                   <li key={`${entry.line}-${entry.message}`}>
                     Line {entry.line}: {entry.message}
@@ -168,9 +168,9 @@ export function ImportPage() {
 
 function ResultMetric({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg border border-slate-200 p-4">
-      <p className="text-sm font-medium text-slate-500">{label}</p>
-      <p className="mt-1 text-xl font-semibold text-slate-900">{value}</p>
+    <div className="rounded-lg border border-border p-4">
+      <p className="text-sm font-medium text-muted">{label}</p>
+      <p className="mt-1 text-xl font-semibold text-foreground">{value}</p>
     </div>
   )
 }

@@ -1,15 +1,73 @@
 @import "tailwindcss";
 
-html,
-body,
-#root {
-  min-height: 100%;
+/* Dark mode is driven by a `dark` class on the root element. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens.
+ *
+ * Light and dark palettes are defined as raw CSS custom properties so the
+ * `dark` class can override them. Brand and semantic colours are identical in
+ * both modes and are mapped to Tailwind utilities through `@theme inline`.
+ */
+:root {
+  color-scheme: light;
+
+  --bg: #fafafa;
+  --fg: #2b2540;
+  --surface: #ffffff;
+  --surface-muted: #f3f0fa;
+  --border: #e6e1f2;
+  --muted: #6d6685;
+  --ring: #9d4edd;
 }
 
-body {
-  margin: 0;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
-  background-color: var(--color-slate-100);
-  color: var(--color-slate-900);
+.dark {
+  color-scheme: dark;
+
+  --bg: #240046;
+  --fg: #ece6f7;
+  --surface: #2f0b57;
+  --surface-muted: #3a1168;
+  --border: #471d80;
+  --muted: #b8a8d9;
+  --ring: #b565f5;
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-ring: var(--ring);
+
+  --color-primary: #9d4edd;
+  --color-primary-hover: #b565f5;
+  --color-primary-active: #7b2cbf;
+  --color-secondary: #c77dff;
+  --color-secondary-hover: #e0aaff;
+  --color-accent: #e0aaff;
+  --color-success: #00c2a8;
+  --color-warning: #ffb86b;
+  --color-danger: #ff6b8a;
+  --color-info: #64b5f6;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--fg);
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
 }

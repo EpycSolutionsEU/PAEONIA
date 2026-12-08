@@ -149,14 +149,14 @@ export function TransactionsPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold text-slate-900">Transactions</h1>
+      <h1 className="mb-6 text-2xl font-semibold text-foreground">Transactions</h1>
 
       <form
-        className="mb-6 grid gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
+        className="mb-6 grid gap-4 rounded-xl border border-border bg-surface p-6 shadow-sm sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
         onSubmit={handleCreate}
       >
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="tx-account">
+          <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="tx-account">
             Account
           </label>
           <select
@@ -164,7 +164,7 @@ export function TransactionsPage() {
             required
             value={form.accountId}
             onChange={(event) => setForm({ ...form, accountId: event.target.value })}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+            className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
           >
             <option value="" disabled>
               Select an account
@@ -177,7 +177,7 @@ export function TransactionsPage() {
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="tx-date">
+          <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="tx-date">
             Date
           </label>
           <input
@@ -186,11 +186,11 @@ export function TransactionsPage() {
             required
             value={form.bookedAt}
             onChange={(event) => setForm({ ...form, bookedAt: event.target.value })}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+            className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="tx-amount">
+          <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="tx-amount">
             Amount
           </label>
           <input
@@ -201,11 +201,11 @@ export function TransactionsPage() {
             placeholder="e.g. 12.34 or -12.34"
             value={form.amount}
             onChange={(event) => setForm({ ...form, amount: event.target.value })}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+            className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="tx-category">
+          <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="tx-category">
             Category
           </label>
           <input
@@ -213,11 +213,11 @@ export function TransactionsPage() {
             type="text"
             value={form.category}
             onChange={(event) => setForm({ ...form, category: event.target.value })}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+            className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="tx-description">
+          <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="tx-description">
             Description
           </label>
           <input
@@ -225,12 +225,12 @@ export function TransactionsPage() {
             type="text"
             value={form.description}
             onChange={(event) => setForm({ ...form, description: event.target.value })}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+            className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
           />
         </div>
         <div>
           <label
-            className="mb-1 block text-sm font-medium text-slate-700"
+            className="mb-1 block text-sm font-medium text-foreground"
             htmlFor="tx-counterparty"
           >
             Counterparty
@@ -240,33 +240,33 @@ export function TransactionsPage() {
             type="text"
             value={form.counterparty}
             onChange={(event) => setForm({ ...form, counterparty: event.target.value })}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+            className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
           />
         </div>
         <div className="lg:col-span-2">
           <button
             type="submit"
             disabled={creating || accounts.length === 0}
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-60"
           >
             {creating ? 'Adding...' : 'Add transaction'}
           </button>
           {accounts.length === 0 && (
-            <p className="mt-2 text-xs text-slate-500">Create an account before adding transactions.</p>
+            <p className="mt-2 text-xs text-muted">Create an account before adding transactions.</p>
           )}
         </div>
       </form>
 
-      <div className="mb-6 grid gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-3">
+      <div className="mb-6 grid gap-4 rounded-xl border border-border bg-surface p-6 shadow-sm sm:grid-cols-3">
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="filter-account">
+          <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="filter-account">
             Filter by account
           </label>
           <select
             id="filter-account"
             value={filters.accountId}
             onChange={(event) => setFilters({ ...filters, accountId: event.target.value })}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+            className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
           >
             <option value="">All accounts</option>
             {accounts.map((account) => (
@@ -277,7 +277,7 @@ export function TransactionsPage() {
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="filter-from">
+          <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="filter-from">
             From
           </label>
           <input
@@ -285,11 +285,11 @@ export function TransactionsPage() {
             type="date"
             value={filters.from}
             onChange={(event) => setFilters({ ...filters, from: event.target.value })}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+            className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="filter-to">
+          <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="filter-to">
             To
           </label>
           <input
@@ -297,29 +297,29 @@ export function TransactionsPage() {
             type="date"
             value={filters.to}
             onChange={(event) => setFilters({ ...filters, to: event.target.value })}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+            className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
           />
         </div>
       </div>
 
       {error !== null && (
-        <p className="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+        <p className="mb-4 rounded-md bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">
           {error}
         </p>
       )}
 
       {loading ? (
-        <p className="text-slate-500">Loading transactions...</p>
+        <p className="text-muted">Loading transactions...</p>
       ) : transactions.length === 0 ? (
-        <p className="text-slate-500">No transactions found.</p>
+        <p className="text-muted">No transactions found.</p>
       ) : (
         <>
-          <p className="mb-2 text-sm text-slate-500">
+          <p className="mb-2 text-sm text-muted">
             Showing {transactions.length} of {total} transactions.
           </p>
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-sm">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="border-b border-border bg-surface-muted text-xs uppercase text-muted">
                 <tr>
                   <th className="px-4 py-3">Date</th>
                   <th className="px-4 py-3">Description</th>
@@ -331,14 +331,14 @@ export function TransactionsPage() {
               </thead>
               <tbody>
                 {transactions.map((transaction) => (
-                  <tr key={transaction.id} className="border-b border-slate-100 last:border-0">
-                    <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                  <tr key={transaction.id} className="border-b border-border last:border-0">
+                    <td className="whitespace-nowrap px-4 py-3 text-muted">
                       {formatDate(transaction.bookedAt)}
                     </td>
-                    <td className="px-4 py-3 text-slate-900">{transaction.description ?? '-'}</td>
-                    <td className="px-4 py-3 text-slate-600">{transaction.counterparty ?? '-'}</td>
-                    <td className="px-4 py-3 text-slate-600">{transaction.category ?? '-'}</td>
-                    <td className="px-4 py-3 text-right text-slate-900">
+                    <td className="px-4 py-3 text-foreground">{transaction.description ?? '-'}</td>
+                    <td className="px-4 py-3 text-muted">{transaction.counterparty ?? '-'}</td>
+                    <td className="px-4 py-3 text-muted">{transaction.category ?? '-'}</td>
+                    <td className="px-4 py-3 text-right text-foreground">
                       {formatAmount(transaction.amount, currencyOf(transaction.accountId))}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -346,7 +346,7 @@ export function TransactionsPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => void handleDelete(transaction)}
-                        className="rounded-md border border-red-200 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
+                        className="rounded-md border border-danger/40 px-3 py-1 text-xs font-medium text-danger hover:bg-danger/10 disabled:opacity-60"
                       >
                         Delete
                       </button>

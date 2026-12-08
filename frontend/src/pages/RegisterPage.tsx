@@ -43,11 +43,11 @@ export function RegisterPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="mb-6 text-2xl font-semibold text-slate-900">Create account</h1>
+      <div className="w-full max-w-sm rounded-xl border border-border bg-surface p-8 shadow-sm">
+        <h1 className="mb-6 text-2xl font-semibold text-foreground">Create account</h1>
         <form className="space-y-4" onSubmit={handleSubmit}>
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="email">
+            <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="email">
               Email
             </label>
             <input
@@ -57,12 +57,12 @@ export function RegisterPage() {
               required
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+              className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="displayName">
-              Display name <span className="text-slate-400">(optional)</span>
+            <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="displayName">
+              Display name <span className="text-muted">(optional)</span>
             </label>
             <input
               id="displayName"
@@ -70,11 +70,11 @@ export function RegisterPage() {
               autoComplete="nickname"
               value={displayName}
               onChange={(event) => setDisplayName(event.target.value)}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+              className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="password">
+            <label className="mb-1 block text-sm font-medium text-foreground" htmlFor="password">
               Password
             </label>
             <input
@@ -85,26 +85,26 @@ export function RegisterPage() {
               minLength={MIN_PASSWORD_LENGTH}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+              className="w-full rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
             />
-            <p className="mt-1 text-xs text-slate-500">At least {MIN_PASSWORD_LENGTH} characters.</p>
+            <p className="mt-1 text-xs text-muted">At least {MIN_PASSWORD_LENGTH} characters.</p>
           </div>
           {error !== null && (
-            <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+            <p className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">
               {error}
             </p>
           )}
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover active:bg-primary-active disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? 'Creating account...' : 'Create account'}
           </button>
         </form>
-        <p className="mt-6 text-center text-sm text-slate-600">
+        <p className="mt-6 text-center text-sm text-muted">
           Already have an account?{' '}
-          <Link className="font-medium text-slate-900 underline" to="/login">
+          <Link className="font-medium text-foreground underline" to="/login">
             Sign in
           </Link>
         </p>
