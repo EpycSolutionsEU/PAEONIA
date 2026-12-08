@@ -1,9 +1,11 @@
 // Account management page: list, create, edit and delete accounts.
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ACCOUNT_TYPES, api, getErrorMessage } from '../lib/api'
 import type { Account, AccountType } from '../lib/api'
 import { formatAmount } from '../lib/format'
+import { Select } from '../components/ui/Select'
 
 interface CreateFormState {
   name: string
@@ -26,11 +28,9 @@ const INITIAL_CREATE_FORM: CreateFormState = {
   openingBalance: '0.00',
 }
 
-function accountTypeLabel(type: AccountType): string {
-  return type.charAt(0).toUpperCase() + type.slice(1)
-}
-
 export function AccountsPage() {
+  const { t } = useTranslation()
+  const accountTypeLabel = (type: AccountType): string => t(`profile.accountTypes.${type}`)
   const [accounts, setAccounts] = useState<Account[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -116,7 +116,7 @@ export function AccountsPage() {
   }
 
   async function handleDelete(account: Account): Promise<void> {
-    const confirmed = window.confirm(`Delete account "${account.name}"? This cannot be undone.`)
+    const confirmed = window.confirm(t('profile.accounts.deleteConfirm', { name: account.name }))
     if (!confirmed) return
     setError(null)
     setBusy(true)
@@ -132,7 +132,7 @@ export function AccountsPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold text-foreground">Accounts</h1>
+      <h1 className="mb-6 text-2xl font-semibold text-foreground">{t('profile.accounts.title')}</h1>
 
       <form
         className="card mb-8 grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-5 lg:items-end"
@@ -140,7 +140,7 @@ export function AccountsPage() {
       >
         <div className="lg:col-span-2">
           <label className="label" htmlFor="new-name">
-            Name
+            {t('profile.accounts.name')}
           </label>
           <input
             id="new-name"
@@ -153,24 +153,18 @@ export function AccountsPage() {
         </div>
         <div>
           <label className="label" htmlFor="new-type">
-            Type
+            {t('profile.accounts.type')}
           </label>
-          <select
+          <Select
             id="new-type"
             value={form.type}
-            onChange={(event) => setForm({ ...form, type: event.target.value as AccountType })}
-            className="input"
-          >
-            {ACCOUNT_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {accountTypeLabel(type)}
-              </option>
-            ))}
-          </select>
+            onChange={(type) => setForm({ ...form, type: type as AccountType })}
+            options={ACCOUNT_TYPES.map((type) => ({ value: type, label: accountTypeLabel(type) }))}
+          />
         </div>
         <div>
           <label className="label" htmlFor="new-currency">
-            Currency
+            {t('profile.accounts.currency')}
           </label>
           <input
             id="new-currency"
@@ -183,7 +177,7 @@ export function AccountsPage() {
         </div>
         <div>
           <label className="label" htmlFor="new-opening-balance">
-            Opening balance
+            {t('profile.accounts.openingBalance')}
           </label>
           <input
             id="new-opening-balance"
@@ -196,7 +190,7 @@ export function AccountsPage() {
         </div>
         <div className="lg:col-span-5">
           <button type="submit" disabled={creating} className="btn btn-primary">
-            {creating ? 'Creating...' : 'Create account'}
+            {creating ? t('profile.accounts.creating') : t('profile.accounts.createAccount')}
           </button>
         </div>
       </form>
@@ -208,20 +202,20 @@ export function AccountsPage() {
       )}
 
       {loading ? (
-        <p className="text-muted">Loading accounts...</p>
+        <p className="text-muted">{t('profile.accounts.loading')}</p>
       ) : accounts.length === 0 ? (
-        <p className="text-muted">No accounts yet. Create your first account above.</p>
+        <p className="text-muted">{t('profile.accounts.empty')}</p>
       ) : (
         <div className="card overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-border bg-surface-muted text-xs uppercase text-muted">
               <tr>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Currency</th>
-                <th className="px-4 py-3 text-right">Balance</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3">{t('profile.accounts.name')}</th>
+                <th className="px-4 py-3">{t('profile.accounts.type')}</th>
+                <th className="px-4 py-3">{t('profile.accounts.currency')}</th>
+                <th className="px-4 py-3 text-right">{t('profile.accounts.balance')}</th>
+                <th className="px-4 py-3">{t('profile.accounts.status')}</th>
+                <th className="px-4 py-3 text-right">{t('profile.accounts.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -237,19 +231,16 @@ export function AccountsPage() {
                       />
                     </td>
                     <td className="px-4 py-2">
-                      <select
+                      <Select
+                        className="w-auto px-2 py-1"
+                        aria-label={t('profile.accounts.accountTypeAriaLabel')}
                         value={editForm.type}
-                        onChange={(event) =>
-                          setEditForm({ ...editForm, type: event.target.value as AccountType })
-                        }
-                        className="input w-auto px-2 py-1"
-                      >
-                        {ACCOUNT_TYPES.map((type) => (
-                          <option key={type} value={type}>
-                            {accountTypeLabel(type)}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(type) => setEditForm({ ...editForm, type: type as AccountType })}
+                        options={ACCOUNT_TYPES.map((type) => ({
+                          value: type,
+                          label: accountTypeLabel(type),
+                        }))}
+                      />
                     </td>
                     <td className="px-4 py-2">
                       <input
@@ -275,7 +266,7 @@ export function AccountsPage() {
                             setEditForm({ ...editForm, archived: event.target.checked })
                           }
                         />
-                        Archived
+                        {t('profile.accounts.archived')}
                       </label>
                     </td>
                     <td className="px-4 py-2 text-right">
@@ -286,7 +277,7 @@ export function AccountsPage() {
                           onClick={() => void saveEdit(account.id)}
                           className="btn btn-primary btn-sm"
                         >
-                          Save
+                          {t('profile.accounts.save')}
                         </button>
                         <button
                           type="button"
@@ -294,7 +285,7 @@ export function AccountsPage() {
                           onClick={cancelEditing}
                           className="btn btn-secondary btn-sm"
                         >
-                          Cancel
+                          {t('profile.accounts.cancel')}
                         </button>
                       </div>
                     </td>
@@ -309,7 +300,9 @@ export function AccountsPage() {
                     </td>
                     <td className="px-4 py-3">
                       <span className={`badge ${account.archived ? 'badge-neutral' : 'badge-success'}`}>
-                        {account.archived ? 'Archived' : 'Active'}
+                        {account.archived
+                          ? t('profile.accounts.archived')
+                          : t('profile.accounts.active')}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -319,7 +312,7 @@ export function AccountsPage() {
                           onClick={() => startEditing(account)}
                           className="btn btn-secondary btn-sm"
                         >
-                          Edit
+                          {t('profile.accounts.edit')}
                         </button>
                         <button
                           type="button"
@@ -327,7 +320,7 @@ export function AccountsPage() {
                           onClick={() => void handleDelete(account)}
                           className="btn btn-danger btn-sm"
                         >
-                          Delete
+                          {t('profile.accounts.delete')}
                         </button>
                       </div>
                     </td>

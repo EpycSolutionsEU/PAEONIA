@@ -11,6 +11,7 @@ import type {
   PublicKeyCredentialRequestOptionsJSON,
   RegistrationResponseJSON,
 } from '@simplewebauthn/browser'
+import i18n from '../i18n'
 
 export type AccountType =
   | 'checking'
@@ -82,6 +83,66 @@ export interface RegisterInput {
   email: string
   password: string
   displayName?: string
+  // The guided registration gathers everything before the account exists, so
+  // the master data, the cloud preference and the consent travel with the
+  // registration request and are written in a single transaction.
+  firstName?: string
+  lastName?: string
+  locale?: string
+  country?: string
+  currency?: string
+  timezone?: string
+  syncOptIn?: boolean
+  multiDeviceSync?: boolean
+  acceptTerms?: boolean
+  acceptPrivacy?: boolean
+  productUpdatesOptIn?: boolean
+}
+
+// Personal master data of the person behind the account (step 02). Kept apart
+// from the public display alias on the account itself.
+export interface Profile {
+  firstName: string | null
+  lastName: string | null
+  locale: string | null
+  country: string | null
+  currency: string | null
+  timezone: string | null
+}
+
+export interface ProfileInput {
+  displayName?: string | null
+  firstName?: string | null
+  lastName?: string | null
+  locale?: string | null
+  country?: string | null
+  currency?: string | null
+  timezone?: string | null
+}
+
+// Consent record (step 05). The required consents store the moment of
+// acceptance; the optional product consent is a separate flag.
+export interface Consent {
+  termsAcceptedAt: string | null
+  privacyAcceptedAt: string | null
+  productUpdatesOptIn: boolean
+}
+
+// Cloud preferences (step 04). These express the intent for a future
+// synchronisation service and are never a claim that it is active.
+export interface CloudPreferences {
+  syncOptIn: boolean
+  multiDeviceSync: boolean
+}
+
+// The complete account view used by the review step and the account settings.
+export interface ProfileOverview {
+  user: User
+  profile: Profile
+  consent: Consent
+  cloudPreferences: CloudPreferences
+  registrationCompleted: boolean
+  cloudSyncAvailable: boolean
 }
 
 // --- Authentication and account security ------------------------------------
@@ -347,7 +408,7 @@ interface ApiErrorBody {
 type QueryValue = string | number | undefined | null
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
   body?: unknown
   query?: Record<string, QueryValue>
 }
@@ -409,19 +470,27 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     throw new ApiError(payload.error, payload.code, response.status, payload.requestId)
   }
   if (!response.ok) {
-    throw new ApiError(`Request failed with status ${response.status}.`, 'http_error', response.status)
+    throw new ApiError(
+      i18n.t('common.error.http', { status: response.status }),
+      'http_error',
+      response.status,
+    )
   }
   if (isApiSuccess(payload)) {
     return payload.data as T
   }
-  throw new ApiError('The server returned an unexpected response.', 'invalid_response', response.status)
+  throw new ApiError(
+    i18n.t('common.error.unexpectedResponse'),
+    'invalid_response',
+    response.status,
+  )
 }
 
 // Extracts a user-facing message from an unknown thrown value.
 export function getErrorMessage(cause: unknown): string {
   if (cause instanceof ApiError) return cause.message
   if (cause instanceof Error) return cause.message
-  return 'Something went wrong.'
+  return i18n.t('common.error.generic')
 }
 
 export const api = {
@@ -442,6 +511,27 @@ export const api = {
   },
   me(): Promise<{ user: User }> {
     return request('/auth/me')
+  },
+
+  // Profile, consent and cloud preferences (multi-step registration / settings)
+  getProfile(): Promise<ProfileOverview> {
+    return request('/auth/profile')
+  },
+  updateProfile(input: ProfileInput): Promise<{ user: User; profile: Profile }> {
+    return request('/auth/profile', { method: 'PATCH', body: input })
+  },
+  updateCloudPreferences(input: CloudPreferences): Promise<{
+    cloudPreferences: CloudPreferences
+    cloudSyncAvailable: boolean
+  }> {
+    return request('/auth/preferences/cloud', { method: 'PUT', body: input })
+  },
+  completeRegistration(input: {
+    acceptTerms: boolean
+    acceptPrivacy: boolean
+    productUpdatesOptIn: boolean
+  }): Promise<ProfileOverview> {
+    return request('/auth/registration/complete', { method: 'POST', body: input })
   },
 
   // Email verification

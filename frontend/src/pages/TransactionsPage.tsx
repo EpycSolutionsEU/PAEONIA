@@ -1,9 +1,11 @@
 // Transaction management page: filter, list, create and delete bookings.
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { api, getErrorMessage } from '../lib/api'
 import type { Account, Transaction } from '../lib/api'
 import { formatAmount, formatDate } from '../lib/format'
+import { Select } from '../components/ui/Select'
 
 const PAGE_LIMIT = 50
 
@@ -29,6 +31,7 @@ function today(): string {
 const EMPTY_FILTERS: FilterState = { accountId: '', from: '', to: '' }
 
 export function TransactionsPage() {
+  const { t } = useTranslation()
   const [accounts, setAccounts] = useState<Account[]>([])
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [total, setTotal] = useState(0)
@@ -103,7 +106,7 @@ export function TransactionsPage() {
     event.preventDefault()
     setError(null)
     if (form.accountId === '') {
-      setError('Select an account first.')
+      setError(t('app.transactions.selectAccountFirst'))
       return
     }
     setCreating(true)
@@ -133,7 +136,7 @@ export function TransactionsPage() {
   }
 
   async function handleDelete(transaction: Transaction): Promise<void> {
-    const confirmed = window.confirm('Delete this transaction? This cannot be undone.')
+    const confirmed = window.confirm(t('app.transactions.deleteConfirm'))
     if (!confirmed) return
     setError(null)
     setBusy(true)
@@ -149,7 +152,7 @@ export function TransactionsPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold text-foreground">Transactions</h1>
+      <h1 className="mb-6 text-2xl font-semibold text-foreground">{t('app.transactions.title')}</h1>
 
       <form
         className="card mb-6 grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
@@ -157,28 +160,20 @@ export function TransactionsPage() {
       >
         <div>
           <label className="label" htmlFor="tx-account">
-            Account
+            {t('app.transactions.fields.account')}
           </label>
-          <select
+          <Select
             id="tx-account"
-            required
             value={form.accountId}
-            onChange={(event) => setForm({ ...form, accountId: event.target.value })}
-            className="input"
-          >
-            <option value="" disabled>
-              Select an account
-            </option>
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
-              </option>
-            ))}
-          </select>
+            onChange={(accountId) => setForm({ ...form, accountId })}
+            placeholder={t('app.transactions.placeholders.account')}
+            placeholderDisabled
+            options={accounts.map((account) => ({ value: account.id, label: account.name }))}
+          />
         </div>
         <div>
           <label className="label" htmlFor="tx-date">
-            Date
+            {t('app.transactions.fields.date')}
           </label>
           <input
             id="tx-date"
@@ -191,14 +186,14 @@ export function TransactionsPage() {
         </div>
         <div>
           <label className="label" htmlFor="tx-amount">
-            Amount
+            {t('app.transactions.fields.amount')}
           </label>
           <input
             id="tx-amount"
             type="text"
             inputMode="decimal"
             required
-            placeholder="e.g. 12.34 or -12.34"
+            placeholder={t('app.transactions.placeholders.amount')}
             value={form.amount}
             onChange={(event) => setForm({ ...form, amount: event.target.value })}
             className="input"
@@ -206,7 +201,7 @@ export function TransactionsPage() {
         </div>
         <div>
           <label className="label" htmlFor="tx-category">
-            Category
+            {t('app.transactions.fields.category')}
           </label>
           <input
             id="tx-category"
@@ -218,7 +213,7 @@ export function TransactionsPage() {
         </div>
         <div>
           <label className="label" htmlFor="tx-description">
-            Description
+            {t('app.transactions.fields.description')}
           </label>
           <input
             id="tx-description"
@@ -230,7 +225,7 @@ export function TransactionsPage() {
         </div>
         <div>
           <label className="label" htmlFor="tx-counterparty">
-            Counterparty
+            {t('app.transactions.fields.counterparty')}
           </label>
           <input
             id="tx-counterparty"
@@ -246,10 +241,10 @@ export function TransactionsPage() {
             disabled={creating || accounts.length === 0}
             className="btn btn-primary"
           >
-            {creating ? 'Adding...' : 'Add transaction'}
+            {creating ? t('app.transactions.adding') : t('app.transactions.add')}
           </button>
           {accounts.length === 0 && (
-            <p className="mt-2 text-xs text-muted">Create an account before adding transactions.</p>
+            <p className="mt-2 text-xs text-muted">{t('app.transactions.createAccountHint')}</p>
           )}
         </div>
       </form>
@@ -257,25 +252,21 @@ export function TransactionsPage() {
       <div className="card mb-6 grid gap-4 p-6 sm:grid-cols-3">
         <div>
           <label className="label" htmlFor="filter-account">
-            Filter by account
+            {t('app.transactions.filter.account')}
           </label>
-          <select
+          <Select
             id="filter-account"
             value={filters.accountId}
-            onChange={(event) => setFilters({ ...filters, accountId: event.target.value })}
-            className="input"
-          >
-            <option value="">All accounts</option>
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
-              </option>
-            ))}
-          </select>
+            onChange={(accountId) => setFilters({ ...filters, accountId })}
+            options={[
+              { value: '', label: t('app.transactions.filter.allAccounts') },
+              ...accounts.map((account) => ({ value: account.id, label: account.name })),
+            ]}
+          />
         </div>
         <div>
           <label className="label" htmlFor="filter-from">
-            From
+            {t('app.transactions.filter.from')}
           </label>
           <input
             id="filter-from"
@@ -287,7 +278,7 @@ export function TransactionsPage() {
         </div>
         <div>
           <label className="label" htmlFor="filter-to">
-            To
+            {t('app.transactions.filter.to')}
           </label>
           <input
             id="filter-to"
@@ -306,24 +297,24 @@ export function TransactionsPage() {
       )}
 
       {loading ? (
-        <p className="text-muted">Loading transactions...</p>
+        <p className="text-muted">{t('app.transactions.loading')}</p>
       ) : transactions.length === 0 ? (
-        <p className="text-muted">No transactions found.</p>
+        <p className="text-muted">{t('app.transactions.empty')}</p>
       ) : (
         <>
           <p className="mb-2 text-sm text-muted">
-            Showing {transactions.length} of {total} transactions.
+            {t('app.transactions.showing', { count: transactions.length, total })}
           </p>
           <div className="card overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-border bg-surface-muted text-xs uppercase text-muted">
                 <tr>
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Description</th>
-                  <th className="px-4 py-3">Counterparty</th>
-                  <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3 text-right">Amount</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3">{t('app.transactions.columns.date')}</th>
+                  <th className="px-4 py-3">{t('app.transactions.columns.description')}</th>
+                  <th className="px-4 py-3">{t('app.transactions.columns.counterparty')}</th>
+                  <th className="px-4 py-3">{t('app.transactions.columns.category')}</th>
+                  <th className="px-4 py-3 text-right">{t('app.transactions.columns.amount')}</th>
+                  <th className="px-4 py-3 text-right">{t('app.transactions.columns.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -345,7 +336,7 @@ export function TransactionsPage() {
                         onClick={() => void handleDelete(transaction)}
                         className="btn btn-danger btn-sm"
                       >
-                        Delete
+                        {t('app.transactions.delete')}
                       </button>
                     </td>
                   </tr>

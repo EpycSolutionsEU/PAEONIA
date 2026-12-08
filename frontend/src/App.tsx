@@ -6,6 +6,7 @@ import { RequireAuth } from './components/RequireAuth'
 import { LoadingState } from './components/auth/LoadingState'
 import { useSession } from './session/SessionContext'
 import { AccountsPage } from './pages/AccountsPage'
+import { AccountPage } from './pages/AccountPage'
 import { AdminLayout } from './pages/admin/AdminLayout'
 import { AdminProvidersPage } from './pages/admin/AdminProvidersPage'
 import { AdminRolesPage } from './pages/admin/AdminRolesPage'
@@ -51,6 +52,7 @@ export default function App() {
           <Route path="accounts" element={<AccountsPage />} />
           <Route path="transactions" element={<TransactionsPage />} />
           <Route path="import" element={<ImportPage />} />
+          <Route path="account" element={<AccountPage />} />
           <Route path="security" element={<SecurityPage />} />
         </Route>
       </Route>

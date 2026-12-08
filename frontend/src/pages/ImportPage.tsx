@@ -1,10 +1,13 @@
 // CSV import page: upload or paste CSV content and import it into an account.
 import { useEffect, useState } from 'react'
 import type { ChangeEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { api, getErrorMessage } from '../lib/api'
 import type { Account, ImportResult } from '../lib/api'
+import { Select } from '../components/ui/Select'
 
 export function ImportPage() {
+  const { t } = useTranslation()
   const [accounts, setAccounts] = useState<Account[]>([])
   const [accountId, setAccountId] = useState('')
   const [content, setContent] = useState('')
@@ -41,7 +44,7 @@ export function ImportPage() {
       setFileName(file.name)
     }
     reader.onerror = () => {
-      setError('The file could not be read.')
+      setError(t('app.import.fileReadError'))
     }
     reader.readAsText(file)
   }
@@ -50,11 +53,11 @@ export function ImportPage() {
     setError(null)
     setResult(null)
     if (accountId === '') {
-      setError('Select an account first.')
+      setError(t('app.import.selectAccountFirst'))
       return
     }
     if (content.trim().length === 0) {
-      setError('Provide CSV content via upload or by pasting it below.')
+      setError(t('app.import.provideContent'))
       return
     }
     setImporting(true)
@@ -70,33 +73,27 @@ export function ImportPage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold text-foreground">Import</h1>
+      <h1 className="mb-6 text-2xl font-semibold text-foreground">{t('app.import.title')}</h1>
 
       <div className="card space-y-4 p-6">
         <div>
           <label className="label" htmlFor="import-account">
-            Account
+            {t('app.import.account')}
           </label>
-          <select
+          <Select
             id="import-account"
+            className="max-w-sm"
             value={accountId}
-            onChange={(event) => setAccountId(event.target.value)}
-            className="input max-w-sm"
-          >
-            <option value="" disabled>
-              Select an account
-            </option>
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
-              </option>
-            ))}
-          </select>
+            onChange={setAccountId}
+            placeholder={t('app.import.selectAccount')}
+            placeholderDisabled
+            options={accounts.map((account) => ({ value: account.id, label: account.name }))}
+          />
         </div>
 
         <div>
           <label className="label" htmlFor="import-file">
-            CSV file
+            {t('app.import.csvFile')}
           </label>
           <input
             id="import-file"
@@ -106,20 +103,22 @@ export function ImportPage() {
             className="block w-full max-w-sm text-sm text-muted file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-primary-hover"
           />
           {fileName !== null && (
-            <p className="mt-1 text-xs text-muted">Loaded file: {fileName}</p>
+            <p className="mt-1 text-xs text-muted">
+              {t('app.import.loadedFile', { name: fileName })}
+            </p>
           )}
         </div>
 
         <div>
           <label className="label" htmlFor="import-content">
-            Or paste CSV content
+            {t('app.import.orPaste')}
           </label>
           <textarea
             id="import-content"
             rows={10}
             value={content}
             onChange={(event) => setContent(event.target.value)}
-            placeholder={'date,amount,description,counterparty,category\n2026-01-15,12.34,Coffee,Cafe,Food'}
+            placeholder={t('app.import.contentPlaceholder')}
             className="input font-mono text-xs"
           />
         </div>
@@ -130,7 +129,7 @@ export function ImportPage() {
           onClick={() => void handleImport()}
           className="btn btn-primary"
         >
-          {importing ? 'Importing...' : 'Import'}
+          {importing ? t('app.import.importing') : t('app.import.action')}
         </button>
       </div>
 
@@ -142,19 +141,23 @@ export function ImportPage() {
 
       {result !== null && (
         <div className="card mt-6 p-6">
-          <h2 className="mb-4 text-lg font-semibold text-foreground">Import result</h2>
+          <h2 className="mb-4 text-lg font-semibold text-foreground">
+            {t('app.import.result.title')}
+          </h2>
           <div className="grid gap-4 sm:grid-cols-3">
-            <ResultMetric label="Imported" value={result.imported} />
-            <ResultMetric label="Skipped" value={result.skipped} />
-            <ResultMetric label="Failed" value={result.failed} />
+            <ResultMetric label={t('app.import.result.imported')} value={result.imported} />
+            <ResultMetric label={t('app.import.result.skipped')} value={result.skipped} />
+            <ResultMetric label={t('app.import.result.failed')} value={result.failed} />
           </div>
           {result.errors.length > 0 && (
             <div className="mt-6">
-              <h3 className="mb-2 text-sm font-semibold text-foreground">Errors</h3>
+              <h3 className="mb-2 text-sm font-semibold text-foreground">
+                {t('app.import.result.errors')}
+              </h3>
               <ul className="space-y-1 text-sm text-danger">
                 {result.errors.map((entry) => (
                   <li key={`${entry.line}-${entry.message}`}>
-                    Line {entry.line}: {entry.message}
+                    {t('app.import.result.line', { line: entry.line, message: entry.message })}
                   </li>
                 ))}
               </ul>

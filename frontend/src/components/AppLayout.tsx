@@ -1,5 +1,6 @@
 // Application shell with the main navigation and the routed content area.
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useSession } from '../session/SessionContext'
 import { BrandMark } from './BrandMark'
 import { ThemeToggle } from './ThemeToggle'
@@ -10,22 +11,24 @@ interface NavItem {
   end?: boolean
 }
 
-const NAV_ITEMS: readonly NavItem[] = [
-  { to: '/', label: 'Dashboard', end: true },
-  { to: '/accounts', label: 'Accounts' },
-  { to: '/transactions', label: 'Transactions' },
-  { to: '/import', label: 'Import' },
-  { to: '/security', label: 'Security' },
-]
-
-// Shown only to users holding the administration permission.
-const ADMIN_NAV_ITEM: NavItem = { to: '/admin', label: 'Admin' }
-
 export function AppLayout() {
+  const { t } = useTranslation()
   const { user, logout, can } = useSession()
   const navigate = useNavigate()
 
-  const navItems = can('admin.access') ? [...NAV_ITEMS, ADMIN_NAV_ITEM] : NAV_ITEMS
+  const navItems: NavItem[] = [
+    { to: '/', label: t('app.nav.dashboard'), end: true },
+    { to: '/accounts', label: t('app.nav.accounts') },
+    { to: '/transactions', label: t('app.nav.transactions') },
+    { to: '/import', label: t('app.nav.import') },
+    { to: '/account', label: t('app.nav.settings') },
+    { to: '/security', label: t('app.nav.security') },
+  ]
+
+  // The admin entry is shown only to users holding the administration permission.
+  if (can('admin.access')) {
+    navItems.push({ to: '/admin', label: t('app.nav.admin') })
+  }
 
   async function handleLogout(): Promise<void> {
     await logout()
@@ -59,7 +62,7 @@ export function AppLayout() {
             )}
             <ThemeToggle />
             <button type="button" onClick={handleLogout} className="btn btn-secondary btn-sm">
-              Logout
+              {t('app.logout')}
             </button>
           </div>
         </div>

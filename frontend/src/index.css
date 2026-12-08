@@ -184,30 +184,73 @@
 
   /* The framed surface that holds an authentication form. */
   .auth-card {
-    @apply rounded-2xl border border-border bg-surface p-6 shadow-pop sm:p-8;
+    @apply rounded-2xl border border-border bg-surface p-5 shadow-pop sm:p-6;
   }
 
   /* Forms */
   .label {
-    @apply mb-1.5 block text-sm font-medium text-foreground;
+    @apply mb-1 block text-sm font-medium text-foreground;
   }
 
   .field-hint {
-    @apply mt-1.5 text-xs text-muted;
+    @apply mt-1 text-xs text-muted;
   }
 
   .field-error {
-    @apply mt-1.5 text-xs font-medium text-danger;
+    @apply mt-1 text-xs font-medium text-danger;
   }
 
   .input {
-    @apply w-full rounded-lg border border-border-strong bg-surface-elevated px-3.5 py-2.5 text-sm text-foreground transition-colors;
+    @apply w-full rounded-lg border border-border-strong bg-surface-elevated px-3 py-2 text-sm text-foreground transition-colors;
     @apply placeholder:text-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/35;
     @apply disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .input-error {
     @apply border-danger focus:border-danger focus:ring-danger/30;
+  }
+
+  /* House dropdown. The trigger mirrors `.input`, but the popup is rendered by
+     the application rather than the operating system so it always matches the
+     product's own visual language. */
+  .select-trigger {
+    @apply flex w-full items-center justify-between gap-2 rounded-lg border border-border-strong bg-surface-elevated px-3 py-2 text-left text-sm text-foreground transition-colors;
+    @apply focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/35;
+    @apply disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .select-menu {
+    @apply z-50 flex flex-col overflow-hidden rounded-lg border border-border-strong bg-surface-elevated shadow-pop;
+  }
+
+  /* Search row shown inside the popup for long lists. */
+  .select-search {
+    @apply border-b border-border p-1.5;
+  }
+
+  .select-search-input {
+    @apply w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm text-foreground transition-colors placeholder:text-subtle;
+    @apply focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/35;
+  }
+
+  .select-listbox {
+    @apply min-h-0 flex-1 overflow-y-auto overscroll-contain p-1;
+  }
+
+  .select-empty {
+    @apply px-2.5 py-3 text-center text-sm text-subtle;
+  }
+
+  .select-option {
+    @apply flex cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm text-foreground;
+  }
+
+  .select-option-active {
+    @apply bg-primary/15;
+  }
+
+  .select-option-disabled {
+    @apply cursor-not-allowed text-subtle;
   }
 
   /* Segmented control used for authentication method selection. */
