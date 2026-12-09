@@ -34,8 +34,19 @@ export function registerAccountRoutes(app: FastifyInstance, context: AppContext)
     }
     const currency = (readString(body, 'currency', { optional: true, max: 3 }) ?? 'EUR').toUpperCase()
     const openingBalance = readAmountOrDefault(body, 'openingBalance', '0.00')
+    const institutionName = readString(body, 'institutionName', { optional: true, max: 120 }) ?? null
+    const iban = readString(body, 'iban', { optional: true, max: 34 }) ?? null
+    const description = readString(body, 'description', { optional: true, max: 500 }) ?? null
 
-    const account = await createAccount(db, user.id, { name, type, currency, openingBalance })
+    const account = await createAccount(db, user.id, {
+      name,
+      type,
+      currency,
+      openingBalance,
+      institutionName,
+      iban,
+      description,
+    })
     return sendOk(reply, { account }, 201)
   })
 
@@ -66,6 +77,16 @@ export function registerAccountRoutes(app: FastifyInstance, context: AppContext)
     }
     const currency = readString(body, 'currency', { optional: true, max: 3 })
     if (currency !== undefined) input.currency = currency.toUpperCase()
+    if (body.openingBalance !== undefined) input.openingBalance = readAmount(body, 'openingBalance')
+    if (body.institutionName !== undefined) {
+      input.institutionName = readString(body, 'institutionName', { optional: true, max: 120 }) ?? null
+    }
+    if (body.iban !== undefined) {
+      input.iban = readString(body, 'iban', { optional: true, max: 34 }) ?? null
+    }
+    if (body.description !== undefined) {
+      input.description = readString(body, 'description', { optional: true, max: 500 }) ?? null
+    }
     const archived = readBoolean(body, 'archived', { optional: true })
     if (archived !== undefined) input.archived = archived
 

@@ -32,8 +32,8 @@ export async function importTransactions(
         const importHash = computeImportHash(accountId, row)
         const result = await client.query<{ id: string }>(
           `INSERT INTO transactions
-             (user_id, account_id, booked_at, amount, description, counterparty, category, import_hash)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+             (user_id, account_id, booked_at, amount, description, counterparty, category, import_hash, source)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'imported')
            ON CONFLICT (user_id, import_hash) DO NOTHING
            RETURNING id`,
           [

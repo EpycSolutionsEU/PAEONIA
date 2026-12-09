@@ -37,7 +37,8 @@ export interface ListTransactionsResult {
 }
 
 const TRANSACTION_COLUMNS = `
-  id, account_id, booked_at, amount, description, counterparty, category, created_at, updated_at
+  id, account_id, booked_at, value_date, amount, currency, description, counterparty,
+  counterparty_account, category, status, source, created_at, updated_at
 `
 
 export async function listTransactions(

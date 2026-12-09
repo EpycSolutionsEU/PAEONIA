@@ -53,30 +53,61 @@ export interface PublicCloudPreferences {
   multiDeviceSync: boolean
 }
 
+// Account types cover every category a provider may report plus the manual
+// categories a user can pick. `checking`, `savings` and `credit` map directly
+// to the types the Tink data API reports (`CHECKING`, `SAVINGS`,
+// `CREDIT_CARD`); the remaining values cover loan, investment and digital
+// accounts as well as the manual categories.
 export type AccountType =
   | 'checking'
+  | 'overnight'
   | 'savings'
-  | 'cash'
   | 'credit'
+  | 'business'
+  | 'cash'
   | 'investment'
+  | 'crypto'
+  | 'digital'
+  | 'loan'
   | 'other'
 
 export const ACCOUNT_TYPES: readonly AccountType[] = [
   'checking',
+  'overnight',
   'savings',
-  'cash',
   'credit',
+  'business',
+  'cash',
   'investment',
+  'crypto',
+  'digital',
+  'loan',
   'other',
 ]
+
+// How an account came to exist. A manual account is fully usable on its own; a
+// connected account is synchronised from a bank provider; an imported account
+// was created from an uploaded file or statement.
+export type AccountSource = 'manual' | 'connected' | 'imported'
+
+export const ACCOUNT_SOURCES: readonly AccountSource[] = ['manual', 'connected', 'imported']
 
 export interface PublicAccount {
   id: string
   name: string
   type: AccountType
+  source: AccountSource
   currency: string
   openingBalance: string
   balance: string
+  availableBalance: string | null
+  iban: string | null
+  ownerName: string | null
+  institutionName: string | null
+  institutionLogoUrl: string | null
+  description: string | null
+  bankConnectionId: string | null
+  connectionStatus: PublicConnectionStatus | null
   archived: boolean
   createdAt: string
   updatedAt: string
@@ -86,12 +117,65 @@ export interface PublicTransaction {
   id: string
   accountId: string
   bookedAt: string
+  valueDate: string | null
   amount: string
+  currency: string | null
   description: string | null
   counterparty: string | null
+  counterpartyAccount: string | null
   category: string | null
+  status: string | null
+  source: string
   createdAt: string
   updatedAt: string
+}
+
+// --- Open Banking -----------------------------------------------------------
+
+export type OpenBankingMode = 'mock' | 'sandbox' | 'production'
+
+export type PublicConnectionStatus = 'pending' | 'connected' | 'expired' | 'error' | 'revoked'
+
+export type PublicSyncStatus = 'idle' | 'syncing' | 'ok' | 'error'
+
+export interface PublicBankInstitution {
+  id: string
+  provider: string
+  externalId: string
+  name: string
+  country: string | null
+  logoUrl: string | null
+}
+
+export interface PublicBankConnection {
+  id: string
+  provider: string
+  institution: PublicBankInstitution | null
+  status: PublicConnectionStatus
+  lastSyncedAt: string | null
+  lastSyncStatus: PublicSyncStatus | null
+  lastError: string | null
+  consecutiveFailures: number
+  accountCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PublicBankingOverview {
+  provider: string
+  mode: OpenBankingMode
+  // Whether the active provider is fully usable right now. The mock provider
+  // is always usable; a real provider needs configured credentials.
+  enabled: boolean
+  connections: PublicBankConnection[]
+}
+
+export interface PublicSyncResult {
+  connection: PublicBankConnection
+  accountsImported: number
+  accountsUpdated: number
+  transactionsImported: number
+  transactionsSkipped: number
 }
 
 // Dashboard aggregation. Everything is derived from the accounts and
@@ -123,6 +207,9 @@ export interface PublicDashboardCategory {
 
 export interface PublicDashboardSummary {
   period: PublicDashboardPeriod
+  // Currency the period figures are reported in. PAEONIA has no exchange
+  // rates, so figures of different currencies are never added together.
+  currency: string
   totals: PublicDashboardTotals
   monthly: PublicDashboardMonth[]
   categories: PublicDashboardCategory[]

@@ -22,6 +22,8 @@ import { registerAccountRoutes } from './accounts/routes.js'
 import { registerTransactionRoutes } from './transactions/routes.js'
 import { registerImportRoutes } from './import/routes.js'
 import { registerDashboardRoutes } from './dashboard/routes.js'
+import { createBankProvider } from './banking/registry.js'
+import { registerBankingRoutes } from './banking/routes.js'
 
 export async function buildApp(dependencies: AppDependencies): Promise<FastifyInstance> {
   const { config } = dependencies
@@ -103,6 +105,7 @@ export async function buildApp(dependencies: AppDependencies): Promise<FastifyIn
   registerTransactionRoutes(app, context)
   registerImportRoutes(app, context)
   registerDashboardRoutes(app, context)
+  registerBankingRoutes(app, context, createBankProvider(config))
 
   return app
 }

@@ -338,4 +338,148 @@ export const migrations: Migration[] = [
       );
     `,
   },
+  {
+    id: 6,
+    name: 'create_banking_and_extend_accounts_transactions',
+    sql: `
+      -- Bank institutions are cached from the active provider so the connect
+      -- flow does not need a round trip on every request. Provider-specific
+      -- identifiers are kept separate from the local primary key.
+      CREATE TABLE bank_institutions (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        provider TEXT NOT NULL,
+        external_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        country TEXT,
+        logo_url TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        CONSTRAINT bank_institutions_provider_external_unique UNIQUE (provider, external_id)
+      );
+
+      -- A connection between a PAEONIA user and one institution at a provider.
+      -- Only the provider's connection handle and the (encrypted) tokens are
+      -- stored; bank credentials never reach PAEONIA (see agents/SECURITY.md).
+      CREATE TABLE bank_connections (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        provider TEXT NOT NULL,
+        institution_id UUID REFERENCES bank_institutions(id) ON DELETE SET NULL,
+        external_connection_id TEXT,
+        status TEXT NOT NULL DEFAULT 'pending',
+        access_token TEXT,
+        refresh_token TEXT,
+        token_expires_at TIMESTAMPTZ,
+        last_synced_at TIMESTAMPTZ,
+        last_sync_status TEXT,
+        last_error TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        CONSTRAINT bank_connections_status_check
+          CHECK (status IN ('pending', 'connected', 'expired', 'error', 'revoked'))
+      );
+
+      CREATE INDEX bank_connections_user_id_idx ON bank_connections (user_id);
+      CREATE INDEX bank_connections_provider_idx ON bank_connections (provider);
+
+      -- Accounts gain a source so local (manual) and externally synchronised
+      -- accounts can be told apart. The balance stays derived from the opening
+      -- balance plus the transactions; the fields below only carry the extra
+      -- information a connected account brings.
+      ALTER TABLE accounts DROP CONSTRAINT accounts_type_check;
+      ALTER TABLE accounts ADD CONSTRAINT accounts_type_check
+        CHECK (type IN (
+          'checking', 'overnight', 'savings', 'credit', 'business', 'cash',
+          'investment', 'crypto', 'digital', 'loan', 'other'
+        ));
+
+      ALTER TABLE accounts ADD COLUMN source TEXT NOT NULL DEFAULT 'manual';
+      ALTER TABLE accounts ADD CONSTRAINT accounts_source_check
+        CHECK (source IN ('manual', 'connected', 'imported'));
+      ALTER TABLE accounts ADD COLUMN bank_connection_id UUID
+        REFERENCES bank_connections(id) ON DELETE SET NULL;
+      ALTER TABLE accounts ADD COLUMN external_account_id TEXT;
+      ALTER TABLE accounts ADD COLUMN provider_type TEXT;
+      ALTER TABLE accounts ADD COLUMN institution_name TEXT;
+      ALTER TABLE accounts ADD COLUMN institution_logo_url TEXT;
+      ALTER TABLE accounts ADD COLUMN iban TEXT;
+      ALTER TABLE accounts ADD COLUMN owner_name TEXT;
+      ALTER TABLE accounts ADD COLUMN description TEXT;
+      ALTER TABLE accounts ADD COLUMN available_balance NUMERIC(14, 2);
+
+      -- An external account is stable per connection, so the pair is unique.
+      -- Local accounts have no external id and are unaffected by the index.
+      CREATE UNIQUE INDEX accounts_connection_external_unique
+        ON accounts (bank_connection_id, external_account_id)
+        WHERE external_account_id IS NOT NULL;
+
+      CREATE INDEX accounts_bank_connection_id_idx ON accounts (bank_connection_id);
+
+      -- Transactions keep a stable external identifier so a repeated import
+      -- can be de-duplicated without overwriting an existing booking.
+      ALTER TABLE transactions ADD COLUMN source TEXT NOT NULL DEFAULT 'manual';
+      ALTER TABLE transactions ADD CONSTRAINT transactions_source_check
+        CHECK (source IN ('manual', 'connected', 'imported'));
+      ALTER TABLE transactions ADD COLUMN external_transaction_id TEXT;
+      ALTER TABLE transactions ADD COLUMN value_date DATE;
+      ALTER TABLE transactions ADD COLUMN status TEXT;
+      ALTER TABLE transactions ADD COLUMN currency TEXT;
+      ALTER TABLE transactions ADD COLUMN counterparty_account TEXT;
+
+      CREATE UNIQUE INDEX transactions_external_unique
+        ON transactions (account_id, external_transaction_id)
+        WHERE external_transaction_id IS NOT NULL;
+
+      -- Balance snapshots per account, so a later analysis can follow how a
+      -- balance developed instead of only seeing its current value.
+      CREATE TABLE account_balances (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        booked NUMERIC(14, 2) NOT NULL,
+        available NUMERIC(14, 2),
+        currency TEXT NOT NULL,
+        captured_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+
+      CREATE INDEX account_balances_account_id_idx ON account_balances (account_id);
+
+      -- Synchronisation state, kept one-to-one with a connection. It records
+      -- when a connection was last synced, whether it succeeded and how many
+      -- attempts failed in a row (used for backoff and rate-limit awareness).
+      CREATE TABLE bank_sync_state (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        bank_connection_id UUID NOT NULL UNIQUE
+          REFERENCES bank_connections(id) ON DELETE CASCADE,
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        status TEXT NOT NULL DEFAULT 'idle',
+        last_synced_at TIMESTAMPTZ,
+        last_attempt_at TIMESTAMPTZ,
+        last_error TEXT,
+        consecutive_failures INTEGER NOT NULL DEFAULT 0,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        CONSTRAINT bank_sync_state_status_check
+          CHECK (status IN ('idle', 'syncing', 'ok', 'error'))
+      );
+
+      -- Short-lived, single-use authorization requests. The state protects the
+      -- redirect against CSRF; the optional PKCE verifier is used when the
+      -- provider supports it.
+      CREATE TABLE bank_auth_requests (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        state TEXT NOT NULL UNIQUE,
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        provider TEXT NOT NULL,
+        bank_connection_id UUID NOT NULL
+          REFERENCES bank_connections(id) ON DELETE CASCADE,
+        institution_external_id TEXT,
+        code_verifier TEXT,
+        redirect_uri TEXT NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL,
+        consumed_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+
+      CREATE INDEX bank_auth_requests_expires_at_idx ON bank_auth_requests (expires_at);
+    `,
+  },
 ]

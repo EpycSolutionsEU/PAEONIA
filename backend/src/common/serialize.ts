@@ -3,11 +3,16 @@
 // Database column names are snake_case; API fields are camelCase. Numeric values
 // are returned as strings to preserve exact decimal precision.
 import type {
+  AccountSource,
   AccountType,
   PublicAccount,
+  PublicBankConnection,
+  PublicBankInstitution,
   PublicCloudPreferences,
+  PublicConnectionStatus,
   PublicConsent,
   PublicProfile,
+  PublicSyncStatus,
   PublicTransaction,
   PublicUser,
 } from '../types.js'
@@ -34,9 +39,18 @@ export interface AccountRow {
   id: string
   name: string
   type: string
+  source: string
   currency: string
   opening_balance: string
   balance: string
+  available_balance: string | null
+  iban: string | null
+  owner_name: string | null
+  institution_name: string | null
+  institution_logo_url: string | null
+  description: string | null
+  bank_connection_id: string | null
+  connection_status: string | null
   archived: boolean
   created_at: Date
   updated_at: Date
@@ -47,9 +61,18 @@ export function toPublicAccount(row: AccountRow): PublicAccount {
     id: row.id,
     name: row.name,
     type: row.type as AccountType,
+    source: row.source as AccountSource,
     currency: row.currency,
     openingBalance: row.opening_balance,
     balance: row.balance,
+    availableBalance: row.available_balance,
+    iban: row.iban,
+    ownerName: row.owner_name,
+    institutionName: row.institution_name,
+    institutionLogoUrl: row.institution_logo_url,
+    description: row.description,
+    bankConnectionId: row.bank_connection_id,
+    connectionStatus: (row.connection_status as PublicConnectionStatus | null) ?? null,
     archived: row.archived,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
@@ -60,10 +83,15 @@ export interface TransactionRow {
   id: string
   account_id: string
   booked_at: Date | string
+  value_date: Date | string | null
   amount: string
+  currency: string | null
   description: string | null
   counterparty: string | null
+  counterparty_account: string | null
   category: string | null
+  status: string | null
+  source: string
   created_at: Date
   updated_at: Date
 }
@@ -73,10 +101,15 @@ export function toPublicTransaction(row: TransactionRow): PublicTransaction {
     id: row.id,
     accountId: row.account_id,
     bookedAt: toDateString(row.booked_at),
+    valueDate: row.value_date === null ? null : toDateString(row.value_date),
     amount: row.amount,
+    currency: row.currency,
     description: row.description,
     counterparty: row.counterparty,
+    counterpartyAccount: row.counterparty_account,
     category: row.category,
+    status: row.status,
+    source: row.source,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   }
@@ -135,5 +168,71 @@ export function toPublicCloudPreferences(row: CloudPreferencesRow): PublicCloudP
   return {
     syncOptIn: row.sync_opt_in,
     multiDeviceSync: row.multi_device_sync,
+  }
+}
+
+export interface BankInstitutionRow {
+  id: string
+  provider: string
+  external_id: string
+  name: string
+  country: string | null
+  logo_url: string | null
+}
+
+export function toPublicBankInstitution(row: BankInstitutionRow): PublicBankInstitution {
+  return {
+    id: row.id,
+    provider: row.provider,
+    externalId: row.external_id,
+    name: row.name,
+    country: row.country,
+    logoUrl: row.logo_url,
+  }
+}
+
+export interface BankConnectionRow {
+  id: string
+  provider: string
+  institution_id: string | null
+  institution_external_id: string | null
+  institution_name: string | null
+  institution_country: string | null
+  institution_logo_url: string | null
+  status: string
+  last_synced_at: Date | null
+  last_sync_status: string | null
+  last_error: string | null
+  consecutive_failures: number | null
+  account_count: string | null
+  created_at: Date
+  updated_at: Date
+}
+
+export function toPublicBankConnection(row: BankConnectionRow): PublicBankConnection {
+  const institution: PublicBankInstitution | null =
+    row.institution_id !== null && row.institution_external_id !== null && row.institution_name !== null
+      ? {
+          id: row.institution_id,
+          provider: row.provider,
+          externalId: row.institution_external_id,
+          name: row.institution_name,
+          country: row.institution_country,
+          logoUrl: row.institution_logo_url,
+        }
+      : null
+
+  return {
+    id: row.id,
+    provider: row.provider,
+    institution,
+    status: row.status as PublicConnectionStatus,
+    lastSyncedAt: row.last_synced_at === null ? null : row.last_synced_at.toISOString(),
+    lastSyncStatus: (row.last_sync_status as PublicSyncStatus | null) ?? null,
+    lastError: row.last_error,
+    consecutiveFailures: row.consecutive_failures ?? 0,
+    accountCount: Number(row.account_count ?? '0'),
+    createdAt: row.created_at.toISOString(),
+    updatedAt: row.updated_at.toISOString(),
   }
 }

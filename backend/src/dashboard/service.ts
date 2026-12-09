@@ -35,27 +35,49 @@ export interface CategoryRow {
 
 const MAX_CATEGORIES = 8
 
+// The primary currency the period figures are reported in. PAEONIA has no
+// exchange rates, so amounts of different currencies are never added together;
+// the currency that covers the most active accounts wins. The ordering matches
+// the client's balance grouping so both agree on the primary currency.
+const PRIMARY_CURRENCY_SQL = `
+  SELECT currency
+    FROM accounts
+   WHERE user_id = $1
+   GROUP BY currency
+   ORDER BY COUNT(*) FILTER (WHERE archived = FALSE) DESC, currency ASC
+   LIMIT 1
+`
+
+// Transactions are scoped to the primary currency. Foreign currency bookings
+// are skipped instead of being silently mixed into the totals. A transaction
+// without its own currency falls back to its account's currency.
+const CURRENCY_SCOPE = `COALESCE(t.currency, a.currency) = $4`
+
 // Expenses arrive as negative amounts; the aggregation flips them so the API
 // and the charts always work with positive magnitudes.
 const MONTHLY_SQL = `
-  SELECT to_char(date_trunc('month', booked_at), 'YYYY-MM') AS month,
-         COALESCE(SUM(amount) FILTER (WHERE amount > 0), 0)::numeric(14, 2) AS income,
-         COALESCE(-SUM(amount) FILTER (WHERE amount < 0), 0)::numeric(14, 2) AS expenses
-    FROM transactions
-   WHERE user_id = $1 AND booked_at >= $2 AND booked_at <= $3
+  SELECT to_char(date_trunc('month', t.booked_at), 'YYYY-MM') AS month,
+         COALESCE(SUM(t.amount) FILTER (WHERE t.amount > 0), 0)::numeric(14, 2) AS income,
+         COALESCE(-SUM(t.amount) FILTER (WHERE t.amount < 0), 0)::numeric(14, 2) AS expenses
+    FROM transactions t
+    JOIN accounts a ON a.id = t.account_id
+   WHERE t.user_id = $1 AND t.booked_at >= $2 AND t.booked_at <= $3
+     AND ${CURRENCY_SCOPE}
    GROUP BY 1
    ORDER BY 1
 `
 
 const CATEGORY_SQL = `
-  SELECT COALESCE(category, '') AS category,
-         (-SUM(amount))::numeric(14, 2) AS total,
+  SELECT COALESCE(t.category, '') AS category,
+         (-SUM(t.amount))::numeric(14, 2) AS total,
          COUNT(*)::int AS count
-    FROM transactions
-   WHERE user_id = $1 AND amount < 0 AND booked_at >= $2 AND booked_at <= $3
+    FROM transactions t
+    JOIN accounts a ON a.id = t.account_id
+   WHERE t.user_id = $1 AND t.amount < 0 AND t.booked_at >= $2 AND t.booked_at <= $3
+     AND ${CURRENCY_SCOPE}
    GROUP BY 1
    ORDER BY 2 DESC
-   LIMIT $4
+   LIMIT $5
 `
 
 // Builds the inclusive date range and the ordered month keys for the given
@@ -120,11 +142,13 @@ export async function getDashboardSummary(
   today: Date = new Date(),
 ): Promise<PublicDashboardSummary> {
   const period = resolvePeriod(monthCount, today)
+  const currency = await resolvePrimaryCurrency(pool, userId)
 
   const monthlyResult = await pool.query<MonthlyRow>(MONTHLY_SQL, [
     userId,
     period.from,
     period.to,
+    currency,
   ])
   const series = fillMonthlySeries(period.months, monthlyResult.rows)
 
@@ -132,6 +156,7 @@ export async function getDashboardSummary(
     userId,
     period.from,
     period.to,
+    currency,
     MAX_CATEGORIES,
   ])
 
@@ -143,10 +168,18 @@ export async function getDashboardSummary(
 
   return {
     period: { from: period.from, to: period.to, months: monthCount },
+    currency,
     totals: sumMonthly(series),
     monthly: series,
     categories,
   }
+}
+
+// Picks the currency the dashboard reports in. `EUR` is the fallback for a
+// user without any accounts, so the summary is always well defined.
+export async function resolvePrimaryCurrency(pool: Db, userId: string): Promise<string> {
+  const result = await pool.query<{ currency: string }>(PRIMARY_CURRENCY_SQL, [userId])
+  return result.rows[0]?.currency ?? 'EUR'
 }
 
 // Money is handled in whole cents so additions and subtractions stay exact and
