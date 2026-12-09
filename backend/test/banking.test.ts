@@ -514,6 +514,36 @@ test('Enable Banking maps an unreachable provider to provider_unavailable', asyn
   )
 })
 
+// An inactive application is an operator problem, not an expired consent, so
+// the two must not collapse into the same "renew the connection" error.
+test('Enable Banking reports an inactive application as provider_not_active', async () => {
+  const provider = new EnableBankingProvider(enableBankingOptions())
+  await assert.rejects(
+    () =>
+      withStubbedFetch(
+        () =>
+          new Response(JSON.stringify({ code: 403, message: 'Application is not active' }), {
+            status: 403,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        () => provider.connectInstitution(),
+      ),
+    isProviderError('provider_not_active'),
+  )
+})
+
+test('Enable Banking maps a rejected authorization without a reason to authorization_expired', async () => {
+  const provider = new EnableBankingProvider(enableBankingOptions())
+  await assert.rejects(
+    () =>
+      withStubbedFetch(
+        () => new Response('', { status: 401 }),
+        () => provider.connectInstitution(),
+      ),
+    isProviderError('authorization_expired'),
+  )
+})
+
 test('Enable Banking getConnectionStatus reflects session expiry', async () => {
   const provider = new EnableBankingProvider(enableBankingOptions())
   assert.equal(await provider.getConnectionStatus(enableBankingConnection()), 'connected')
@@ -550,6 +580,7 @@ test('mapProviderError maps provider failures to API errors', () => {
   assert.equal(mapProviderError(new BankProviderError('rate_limited', 'x')).statusCode, 429)
   assert.equal(mapProviderError(new BankProviderError('authorization_expired', 'x')).statusCode, 409)
   assert.equal(mapProviderError(new BankProviderError('authorization_failed', 'x')).statusCode, 400)
+  assert.equal(mapProviderError(new BankProviderError('provider_not_active', 'x')).statusCode, 503)
   assert.equal(mapProviderError(new BankProviderError('not_configured', 'x')).statusCode, 503)
   assert.equal(mapProviderError(new BankProviderError('provider_unavailable', 'x')).statusCode, 502)
   assert.equal(mapProviderError(new BankProviderError('sync_failed', 'x')).statusCode, 502)

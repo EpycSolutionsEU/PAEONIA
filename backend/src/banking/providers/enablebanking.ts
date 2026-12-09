@@ -285,6 +285,18 @@ export class EnableBankingProvider implements BankProvider {
 
   private async mapError(response: Response, phase: string): Promise<BankProviderError> {
     if (response.status === 401 || response.status === 403) {
+      // A 403 usually means the consent is no longer valid, but Enable Banking
+      // also returns 403 with `{ "code": 403, "message": "Application is not
+      // active" }` while the application has not been activated in the Control
+      // Panel. That is an application-level problem, not an expired user
+      // consent, so it must not be reported as one.
+      const reason = await readErrorMessage(response)
+      if (reason !== null && reason.toLowerCase().includes('not active')) {
+        return new BankProviderError(
+          'provider_not_active',
+          'The Enable Banking application is not active.',
+        )
+      }
       return new BankProviderError(
         'authorization_expired',
         'The bank authorization is no longer valid.',
@@ -473,6 +485,18 @@ async function readJson(response: Response, what: string): Promise<Record<string
     return asRecord(value)
   } catch {
     throw new BankProviderError('sync_failed', `The provider returned an unreadable ${what} response.`)
+  }
+}
+
+// Reads the reason Enable Banking reports with an error response, for example
+// `{ "code": 403, "message": "Application is not active" }`. The body may be
+// absent or not JSON, in which case there is no reason to inspect.
+async function readErrorMessage(response: Response): Promise<string | null> {
+  try {
+    const body = asRecord((await response.json()) as unknown)
+    return readString(body.message) ?? readString(body.error)
+  } catch {
+    return null
   }
 }
 
