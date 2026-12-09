@@ -12,7 +12,8 @@ import assert from 'node:assert/strict'
 import { createVerify, generateKeyPairSync } from 'node:crypto'
 import { loadConfig } from '../src/config.js'
 import { ConflictError } from '../src/common/errors.js'
-import { BankProviderError, type ProviderConnection } from '../src/banking/types.js'
+import type { Db } from '../src/common/db.js'
+import { BankProviderError, type BankProvider, type ProviderConnection } from '../src/banking/types.js'
 import { MockBankProvider } from '../src/banking/providers/mock.js'
 import { TinkBankProvider } from '../src/banking/providers/tink.js'
 import {
@@ -20,7 +21,7 @@ import {
   type EnableBankingProviderOptions,
 } from '../src/banking/providers/enablebanking.js'
 import { createBankProvider } from '../src/banking/registry.js'
-import { mapProviderError } from '../src/banking/service.js'
+import { listBankInstitutions, mapProviderError } from '../src/banking/service.js'
 
 const AUTHORIZE_BASE_URL = 'http://localhost:3001/banking/mock/authorize'
 const REDIRECT_URI = 'http://localhost:3001/banking/callback'
@@ -559,6 +560,29 @@ test('mapProviderError maps provider failures to API errors', () => {
 test('mapProviderError passes an AppError through unchanged', () => {
   const original = new ConflictError('keep me')
   assert.equal(mapProviderError(original), original)
+})
+
+// Regression: a provider failure while listing institutions must surface as a
+// mapped API error instead of an unhandled 500.
+test('listBankInstitutions maps a provider failure instead of leaking it', async () => {
+  const provider = {
+    id: 'enablebanking',
+    isEnabled: () => true,
+    connectInstitution: async () => {
+      throw new BankProviderError('authorization_expired', 'x')
+    },
+  } as unknown as BankProvider
+  // The provider is consulted before the database, so the pool is never reached.
+  const pool = {
+    query: async () => {
+      throw new Error('the database must not be reached')
+    },
+  } as unknown as Db
+
+  await assert.rejects(
+    () => listBankInstitutions(pool, provider),
+    (error: unknown) => error instanceof ConflictError,
+  )
 })
 
 // --- configuration and provider selection -----------------------------------

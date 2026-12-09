@@ -24,6 +24,7 @@ import type {
 } from '../types.js'
 import {
   BankProviderError,
+  type BankInstitution,
   type BankProvider,
   type ProviderAccount,
   type ProviderBalance,
@@ -89,7 +90,12 @@ export async function listBankInstitutions(
   pool: Db,
   provider: BankProvider,
 ): Promise<PublicBankInstitution[]> {
-  const institutions = await provider.connectInstitution()
+  let institutions: BankInstitution[]
+  try {
+    institutions = await provider.connectInstitution()
+  } catch (error) {
+    throw mapProviderError(error)
+  }
   const rows: BankInstitutionRow[] = []
 
   for (const institution of institutions) {
