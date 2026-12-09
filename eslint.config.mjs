@@ -24,6 +24,12 @@ export default tseslint.config(
       ecmaVersion: 2023,
       sourceType: 'module',
     },
+    rules: {
+      // Provider implementations must match the shared interface signature even
+      // when a concrete provider does not need a parameter (e.g. the mock's
+      // local revoke). Underscore-prefixed arguments are intentionally unused.
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
   },
   {
     files: ['frontend/src/**/*.{ts,tsx}'],
