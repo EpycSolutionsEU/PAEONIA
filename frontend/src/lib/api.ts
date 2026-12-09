@@ -15,20 +15,34 @@ import i18n from '../i18n'
 
 export type AccountType =
   | 'checking'
+  | 'overnight'
   | 'savings'
-  | 'cash'
   | 'credit'
+  | 'business'
+  | 'cash'
   | 'investment'
+  | 'crypto'
+  | 'digital'
+  | 'loan'
   | 'other'
 
 export const ACCOUNT_TYPES: readonly AccountType[] = [
   'checking',
+  'overnight',
   'savings',
-  'cash',
   'credit',
+  'business',
+  'cash',
   'investment',
+  'crypto',
+  'digital',
+  'loan',
   'other',
 ]
+
+// How an account came to exist: created by hand, synchronised from a bank
+// provider or created from an imported file.
+export type AccountSource = 'manual' | 'connected' | 'imported'
 
 export interface User {
   id: string
@@ -42,9 +56,18 @@ export interface Account {
   id: string
   name: string
   type: AccountType
+  source: AccountSource
   currency: string
   openingBalance: string
   balance: string
+  availableBalance: string | null
+  iban: string | null
+  ownerName: string | null
+  institutionName: string | null
+  institutionLogoUrl: string | null
+  description: string | null
+  bankConnectionId: string | null
+  connectionStatus: ConnectionStatus | null
   archived: boolean
   createdAt: string
   updatedAt: string
@@ -54,10 +77,15 @@ export interface Transaction {
   id: string
   accountId: string
   bookedAt: string
+  valueDate: string | null
   amount: string
+  currency: string | null
   description: string | null
   counterparty: string | null
+  counterpartyAccount: string | null
   category: string | null
+  status: string | null
+  source: string
   createdAt: string
   updatedAt: string
 }
@@ -223,12 +251,21 @@ export interface CreateAccountInput {
   type?: AccountType
   currency?: string
   openingBalance?: string
+  // Optional master data for a manually created account. A manual account works
+  // on its own, without any bank connection.
+  institutionName?: string | null
+  iban?: string | null
+  description?: string | null
 }
 
 export interface UpdateAccountInput {
   name?: string
   type?: AccountType
   currency?: string
+  openingBalance?: string
+  institutionName?: string | null
+  iban?: string | null
+  description?: string | null
   archived?: boolean
 }
 
@@ -255,6 +292,59 @@ export interface TransactionQuery {
   to?: string
   limit?: number
   offset?: number
+}
+
+// --- Open Banking -----------------------------------------------------------
+
+// Which environment the active provider runs in. `mock` is the fully local
+// provider, `sandbox` is the provider test environment, `production` talks to
+// live bank connections.
+export type OpenBankingMode = 'mock' | 'sandbox' | 'production'
+
+// Lifecycle of a bank connection: awaiting authorization, usable, needing a
+// renewed consent, failed or revoked.
+export type ConnectionStatus = 'pending' | 'connected' | 'expired' | 'error' | 'revoked'
+
+export type SyncStatus = 'idle' | 'syncing' | 'ok' | 'error'
+
+export interface BankInstitution {
+  id: string
+  provider: string
+  externalId: string
+  name: string
+  country: string | null
+  logoUrl: string | null
+}
+
+export interface BankConnection {
+  id: string
+  provider: string
+  institution: BankInstitution | null
+  status: ConnectionStatus
+  lastSyncedAt: string | null
+  lastSyncStatus: SyncStatus | null
+  lastError: string | null
+  consecutiveFailures: number
+  accountCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface BankingOverview {
+  provider: string
+  mode: OpenBankingMode
+  // Whether the active provider is usable right now. The mock provider is
+  // always usable; a real provider needs configured credentials.
+  enabled: boolean
+  connections: BankConnection[]
+}
+
+export interface SyncResult {
+  connection: BankConnection
+  accountsImported: number
+  accountsUpdated: number
+  transactionsImported: number
+  transactionsSkipped: number
 }
 
 // --- Dashboard aggregation --------------------------------------------------
@@ -289,6 +379,9 @@ export interface DashboardCategory {
 
 export interface DashboardSummary {
   period: DashboardPeriod
+  // Currency the period figures are reported in. PAEONIA has no exchange rates,
+  // so amounts of different currencies are never added together.
+  currency: string
   totals: DashboardTotals
   monthly: DashboardMonth[]
   categories: DashboardCategory[]
@@ -774,6 +867,39 @@ export const api = {
   },
   deleteAccount(id: string): Promise<{ ok: true }> {
     return request(`/accounts/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+
+  // Open banking: institutions, connections and synchronisation.
+  getBankingOverview(): Promise<{ overview: BankingOverview }> {
+    return request('/banking/overview')
+  },
+  listBankInstitutions(): Promise<{ institutions: BankInstitution[] }> {
+    return request('/banking/institutions')
+  },
+  // Starts the authorization flow for an institution; the returned URL is the
+  // one the user has to visit to grant read-only access.
+  createBankConnection(institutionId: string): Promise<{
+    connection: BankConnection
+    authorizationUrl: string
+  }> {
+    return request('/banking/connections', { method: 'POST', body: { institutionId } })
+  },
+  getBankConnection(id: string): Promise<{ connection: BankConnection }> {
+    return request(`/banking/connections/${encodeURIComponent(id)}`)
+  },
+  // Re-starts the authorization for an existing connection, for example after
+  // the bank consent expired. Returns the URL the user has to visit again.
+  reauthorizeBankConnection(id: string): Promise<{
+    connection: BankConnection
+    authorizationUrl: string
+  }> {
+    return request(`/banking/connections/${encodeURIComponent(id)}/reauthorize`, { method: 'POST' })
+  },
+  syncBankConnection(id: string): Promise<{ result: SyncResult }> {
+    return request(`/banking/connections/${encodeURIComponent(id)}/sync`, { method: 'POST' })
+  },
+  revokeBankConnection(id: string): Promise<{ ok: true }> {
+    return request(`/banking/connections/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
 
   listTransactions(query: TransactionQuery = {}): Promise<{ transactions: Transaction[]; total: number }> {

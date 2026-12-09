@@ -1,48 +1,43 @@
-// Account management page: list, create, edit and delete accounts.
+// Account management page.
+//
+// Everything the signed-in user holds lives here: manually created accounts,
+// accounts synchronised from a bank and imported accounts, plus the bank
+// connections themselves. Amounts of different currencies are never added up;
+// each currency keeps its own group (see groupBalances).
 import { useCallback, useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Upload } from 'lucide-react'
-import { ACCOUNT_TYPES, api, getErrorMessage } from '../lib/api'
-import type { Account, AccountType } from '../lib/api'
+import { useSearchParams } from 'react-router-dom'
+import { Plus, Upload, X } from 'lucide-react'
+import { api, getErrorMessage } from '../lib/api'
+import type { Account, BankingOverview } from '../lib/api'
 import { formatAmount } from '../lib/format'
-import { Select } from '../components/ui/Select'
+import { groupBalances } from '../components/dashboard/helpers'
+import { Panel, PanelSkeleton } from '../components/dashboard/Panel'
 import { SectionNav } from '../components/navigation/SectionNav'
+import { AccountRow } from '../components/accounts/AccountRow'
+import { AddAccountDialog } from '../components/accounts/AddAccountDialog'
+import { BankConnectionsPanel } from '../components/accounts/BankConnectionsPanel'
 
-interface CreateFormState {
-  name: string
-  type: AccountType
-  currency: string
-  openingBalance: string
-}
-
-interface EditFormState {
-  name: string
-  type: AccountType
-  currency: string
-  archived: boolean
-}
-
-const INITIAL_CREATE_FORM: CreateFormState = {
-  name: '',
-  type: 'checking',
-  currency: 'EUR',
-  openingBalance: '0.00',
+// Maps the callback outcome the backend puts in the URL to a notice key.
+const CALLBACK_NOTICES: Record<string, string> = {
+  connected: 'profile.accounts.notice.connected',
+  sync_failed: 'profile.accounts.notice.syncFailed',
+  cancelled: 'profile.accounts.notice.cancelled',
+  error: 'profile.accounts.notice.error',
 }
 
 export function AccountsPage() {
   const { t } = useTranslation()
-  const accountTypeLabel = (type: AccountType): string => t(`profile.accountTypes.${type}`)
+  const [searchParams, setSearchParams] = useSearchParams()
   const [accounts, setAccounts] = useState<Account[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [form, setForm] = useState<CreateFormState>(INITIAL_CREATE_FORM)
-  const [creating, setCreating] = useState(false)
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [editForm, setEditForm] = useState<EditFormState | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [banking, setBanking] = useState<BankingOverview | null>(null)
+  const [bankingLoading, setBankingLoading] = useState(true)
+  const [bankingError, setBankingError] = useState<string | null>(null)
+  const [dialogOpen, setDialogOpen] = useState(false)
 
-  const load = useCallback((): Promise<void> => {
+  const loadAccounts = useCallback((): Promise<void> => {
     return api
       .listAccounts()
       .then((result) => {
@@ -57,284 +52,178 @@ export function AccountsPage() {
       })
   }, [])
 
+  const loadBanking = useCallback((): Promise<void> => {
+    return api
+      .getBankingOverview()
+      .then((result) => {
+        setBanking(result.overview)
+        setBankingError(null)
+      })
+      .catch((cause: unknown) => {
+        setBankingError(getErrorMessage(cause))
+      })
+      .finally(() => {
+        setBankingLoading(false)
+      })
+  }, [])
+
   useEffect(() => {
-    void load()
-  }, [load])
+    void loadAccounts()
+    void loadBanking()
+  }, [loadAccounts, loadBanking])
 
-  async function handleCreate(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault()
-    setError(null)
-    setCreating(true)
-    try {
-      const currency = form.currency.trim().toUpperCase()
-      await api.createAccount({
-        name: form.name.trim(),
-        type: form.type,
-        currency: currency.length > 0 ? currency : 'EUR',
-        openingBalance: form.openingBalance.trim().length > 0 ? form.openingBalance.trim() : '0.00',
-      })
-      setForm(INITIAL_CREATE_FORM)
-      await load()
-    } catch (cause) {
-      setError(getErrorMessage(cause))
-    } finally {
-      setCreating(false)
-    }
+  const reload = useCallback((): void => {
+    void loadAccounts()
+    void loadBanking()
+  }, [loadAccounts, loadBanking])
+
+  // The notice is derived from the URL the provider callback redirected to, so
+  // it survives the full page navigation and disappears when dismissed.
+  const noticeParam = searchParams.get('banking')
+  const noticeKey = noticeParam !== null ? CALLBACK_NOTICES[noticeParam] : undefined
+  function dismissNotice(): void {
+    setSearchParams({}, { replace: true })
   }
 
-  function startEditing(account: Account): void {
-    setEditingId(account.id)
-    setEditForm({
-      name: account.name,
-      type: account.type,
-      currency: account.currency,
-      archived: account.archived,
-    })
-  }
-
-  function cancelEditing(): void {
-    setEditingId(null)
-    setEditForm(null)
-  }
-
-  async function saveEdit(id: string): Promise<void> {
-    if (editForm === null) return
-    setError(null)
-    setBusy(true)
-    try {
-      await api.updateAccount(id, {
-        name: editForm.name.trim(),
-        type: editForm.type,
-        currency: editForm.currency.trim().toUpperCase(),
-        archived: editForm.archived,
-      })
-      cancelEditing()
-      await load()
-    } catch (cause) {
-      setError(getErrorMessage(cause))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function handleDelete(account: Account): Promise<void> {
-    const confirmed = window.confirm(t('profile.accounts.deleteConfirm', { name: account.name }))
-    if (!confirmed) return
-    setError(null)
-    setBusy(true)
-    try {
-      await api.deleteAccount(account.id)
-      await load()
-    } catch (cause) {
-      setError(getErrorMessage(cause))
-    } finally {
-      setBusy(false)
-    }
-  }
+  const activeAccounts = accounts.filter((account) => !account.archived)
+  const archivedAccounts = accounts.filter((account) => account.archived)
+  const groups = groupBalances(activeAccounts)
+  const primary = groups[0]
 
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-foreground">{t('profile.accounts.title')}</h1>
-        <SectionNav links={[{ to: '/import', labelKey: 'app.sections.import', icon: Upload }]} />
-      </div>
-
-      <form
-        className="card mb-8 grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-5 lg:items-end"
-        onSubmit={handleCreate}
-      >
-        <div className="lg:col-span-2">
-          <label className="label" htmlFor="new-name">
-            {t('profile.accounts.name')}
-          </label>
-          <input
-            id="new-name"
-            type="text"
-            required
-            value={form.name}
-            onChange={(event) => setForm({ ...form, name: event.target.value })}
-            className="input"
-          />
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            {t('profile.accounts.title')}
+          </h1>
+          <p className="mt-1.5 text-sm text-muted">{t('profile.accounts.subtitle')}</p>
         </div>
-        <div>
-          <label className="label" htmlFor="new-type">
-            {t('profile.accounts.type')}
-          </label>
-          <Select
-            id="new-type"
-            value={form.type}
-            onChange={(type) => setForm({ ...form, type: type as AccountType })}
-            options={ACCOUNT_TYPES.map((type) => ({ value: type, label: accountTypeLabel(type) }))}
-          />
-        </div>
-        <div>
-          <label className="label" htmlFor="new-currency">
-            {t('profile.accounts.currency')}
-          </label>
-          <input
-            id="new-currency"
-            type="text"
-            maxLength={3}
-            value={form.currency}
-            onChange={(event) => setForm({ ...form, currency: event.target.value })}
-            className="input uppercase"
-          />
-        </div>
-        <div>
-          <label className="label" htmlFor="new-opening-balance">
-            {t('profile.accounts.openingBalance')}
-          </label>
-          <input
-            id="new-opening-balance"
-            type="text"
-            inputMode="decimal"
-            value={form.openingBalance}
-            onChange={(event) => setForm({ ...form, openingBalance: event.target.value })}
-            className="input"
-          />
-        </div>
-        <div className="lg:col-span-5">
-          <button type="submit" disabled={creating} className="btn btn-primary">
-            {creating ? t('profile.accounts.creating') : t('profile.accounts.createAccount')}
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <SectionNav links={[{ to: '/import', labelKey: 'app.sections.import', icon: Upload }]} />
+          <button type="button" className="btn btn-primary" onClick={() => setDialogOpen(true)}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t('profile.accounts.addAccount')}
           </button>
         </div>
-      </form>
+      </header>
+
+      {noticeKey !== undefined && (
+        <div
+          className={`flex items-start justify-between gap-3 ${
+            noticeParam === 'connected' ? 'alert-success' : noticeParam === 'error' || noticeParam === 'sync_failed' ? 'alert-danger' : 'alert-info'
+          }`}
+          role="status"
+        >
+          <span>{t(noticeKey)}</span>
+          <button
+            type="button"
+            className="shrink-0 opacity-70 transition-opacity hover:opacity-100"
+            aria-label={t('profile.accounts.notice.dismiss')}
+            onClick={dismissNotice}
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       {error !== null && (
-        <p className="alert-danger mb-4" role="alert">
+        <p className="alert-danger" role="alert">
           {error}
         </p>
       )}
 
-      {loading ? (
-        <p className="text-muted">{t('profile.accounts.loading')}</p>
-      ) : accounts.length === 0 ? (
-        <p className="text-muted">{t('profile.accounts.empty')}</p>
-      ) : (
-        <div className="card overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border bg-surface-muted text-xs uppercase text-muted">
-              <tr>
-                <th className="px-4 py-3">{t('profile.accounts.name')}</th>
-                <th className="px-4 py-3">{t('profile.accounts.type')}</th>
-                <th className="px-4 py-3">{t('profile.accounts.currency')}</th>
-                <th className="px-4 py-3 text-right">{t('profile.accounts.balance')}</th>
-                <th className="px-4 py-3">{t('profile.accounts.status')}</th>
-                <th className="px-4 py-3 text-right">{t('profile.accounts.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {accounts.map((account) =>
-                editingId === account.id && editForm !== null ? (
-                  <tr key={account.id} className="border-b border-border last:border-0">
-                    <td className="px-4 py-2">
-                      <input
-                        type="text"
-                        value={editForm.name}
-                        onChange={(event) => setEditForm({ ...editForm, name: event.target.value })}
-                        className="input px-2 py-1"
-                      />
-                    </td>
-                    <td className="px-4 py-2">
-                      <Select
-                        className="w-auto px-2 py-1"
-                        aria-label={t('profile.accounts.accountTypeAriaLabel')}
-                        value={editForm.type}
-                        onChange={(type) => setEditForm({ ...editForm, type: type as AccountType })}
-                        options={ACCOUNT_TYPES.map((type) => ({
-                          value: type,
-                          label: accountTypeLabel(type),
-                        }))}
-                      />
-                    </td>
-                    <td className="px-4 py-2">
-                      <input
-                        type="text"
-                        maxLength={3}
-                        value={editForm.currency}
-                        onChange={(event) =>
-                          setEditForm({ ...editForm, currency: event.target.value })
-                        }
-                        className="input w-20 px-2 py-1 uppercase"
-                      />
-                    </td>
-                    <td className="px-4 py-2 text-right text-foreground">
-                      {formatAmount(account.balance, account.currency)}
-                    </td>
-                    <td className="px-4 py-2">
-                      <label className="flex items-center gap-2 text-foreground">
-                        <input
-                          type="checkbox"
-                          className="accent-primary"
-                          checked={editForm.archived}
-                          onChange={(event) =>
-                            setEditForm({ ...editForm, archived: event.target.checked })
-                          }
-                        />
-                        {t('profile.accounts.archived')}
-                      </label>
-                    </td>
-                    <td className="px-4 py-2 text-right">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void saveEdit(account.id)}
-                          className="btn btn-primary btn-sm"
-                        >
-                          {t('profile.accounts.save')}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={cancelEditing}
-                          className="btn btn-secondary btn-sm"
-                        >
-                          {t('profile.accounts.cancel')}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  <tr key={account.id} className="border-b border-border last:border-0">
-                    <td className="px-4 py-3 font-medium text-foreground">{account.name}</td>
-                    <td className="px-4 py-3 text-muted">{accountTypeLabel(account.type)}</td>
-                    <td className="px-4 py-3 text-muted">{account.currency}</td>
-                    <td className="px-4 py-3 text-right text-foreground">
-                      {formatAmount(account.balance, account.currency)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`badge ${account.archived ? 'badge-neutral' : 'badge-success'}`}>
-                        {account.archived
-                          ? t('profile.accounts.archived')
-                          : t('profile.accounts.active')}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => startEditing(account)}
-                          className="btn btn-secondary btn-sm"
-                        >
-                          {t('profile.accounts.edit')}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void handleDelete(account)}
-                          className="btn btn-danger btn-sm"
-                        >
-                          {t('profile.accounts.delete')}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ),
-              )}
-            </tbody>
-          </table>
+      <section className="card p-5" aria-label={t('profile.accounts.totalBalance')}>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-xs font-medium uppercase tracking-wide text-subtle">
+              {t('profile.accounts.totalBalance')}
+            </p>
+            {primary === undefined ? (
+              <p className="mt-1.5 text-lg font-medium text-muted">{t('profile.accounts.empty')}</p>
+            ) : (
+              <>
+                <p className="tabular mt-1 text-3xl font-semibold tracking-tight text-foreground">
+                  {formatAmount(primary.total, primary.currency)}
+                </p>
+                <p className="mt-1 text-xs text-subtle">
+                  {t('profile.accounts.acrossAccounts', { count: primary.accounts })}
+                </p>
+              </>
+            )}
+          </div>
         </div>
+
+        {groups.length > 1 && (
+          <>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {groups.slice(1).map((group) => (
+                <li
+                  key={group.currency}
+                  className="rounded-lg border border-border bg-surface-muted/50 px-3 py-1.5 text-sm"
+                >
+                  <span className="tabular font-medium text-foreground">
+                    {formatAmount(group.total, group.currency)}
+                  </span>
+                  <span className="ml-1.5 text-xs text-subtle">{group.currency}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-subtle">{t('profile.accounts.mixedCurrency')}</p>
+          </>
+        )}
+      </section>
+
+      <Panel title={t('profile.accounts.sectionActive')}>
+        {loading ? (
+          <PanelSkeleton rows={3} />
+        ) : activeAccounts.length === 0 ? (
+          <div className="py-8 text-center">
+            <p className="text-sm font-medium text-muted">{t('profile.accounts.empty')}</p>
+            <button type="button" className="btn btn-primary mt-4" onClick={() => setDialogOpen(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t('profile.accounts.addAccount')}
+            </button>
+          </div>
+        ) : (
+          <ul className="space-y-2.5">
+            {activeAccounts.map((account) => (
+              <AccountRow
+                key={account.id}
+                account={account}
+                onChanged={reload}
+                onError={setError}
+              />
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      {archivedAccounts.length > 0 && (
+        <Panel title={t('profile.accounts.sectionArchived')}>
+          <ul className="space-y-2.5">
+            {archivedAccounts.map((account) => (
+              <AccountRow
+                key={account.id}
+                account={account}
+                onChanged={reload}
+                onError={setError}
+              />
+            ))}
+          </ul>
+        </Panel>
+      )}
+
+      <BankConnectionsPanel
+        overview={banking}
+        loading={bankingLoading}
+        error={bankingError}
+        onRefresh={reload}
+        onError={setError}
+      />
+
+      {dialogOpen && (
+        <AddAccountDialog onClose={() => setDialogOpen(false)} onCreated={reload} />
       )}
     </div>
   )

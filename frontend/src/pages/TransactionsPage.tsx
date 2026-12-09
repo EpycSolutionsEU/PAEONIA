@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import { Upload } from 'lucide-react'
 import { api, getErrorMessage } from '../lib/api'
 import type { Account, Transaction } from '../lib/api'
@@ -34,12 +35,18 @@ const EMPTY_FILTERS: FilterState = { accountId: '', from: '', to: '' }
 
 export function TransactionsPage() {
   const { t } = useTranslation()
+  const [searchParams] = useSearchParams()
   const [accounts, setAccounts] = useState<Account[]>([])
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS)
+  // The list can be opened pre-filtered for one account, for example from the
+  // transactions link on an account row.
+  const [filters, setFilters] = useState<FilterState>(() => ({
+    ...EMPTY_FILTERS,
+    accountId: searchParams.get('accountId') ?? '',
+  }))
   const [form, setForm] = useState<CreateFormState>({
     accountId: '',
     bookedAt: today(),

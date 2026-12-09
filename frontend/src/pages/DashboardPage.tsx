@@ -98,6 +98,9 @@ export function DashboardPage() {
   const activeAccounts = accountList.filter((account) => !account.archived)
   const balanceGroups = groupBalances(activeAccounts)
   const primaryCurrency = balanceGroups[0]?.currency ?? 'EUR'
+  // The period figures are reported in the currency the backend picked; the
+  // accounts-based currency is only the fallback while the summary is loading.
+  const summaryCurrency = summary.data?.currency ?? primaryCurrency
   const accountsById = new Map(accountList.map((account) => [account.id, account]))
   const name = user?.displayName ?? user?.email ?? ''
 
@@ -176,7 +179,7 @@ export function DashboardPage() {
       <div className="grid gap-6 xl:grid-cols-3">
         <FinancialChart
           months={summary.data?.monthly ?? []}
-          currency={primaryCurrency}
+          currency={summaryCurrency}
           status={summary.status}
           onRetry={reloadSummary}
           className="xl:col-span-2"
@@ -184,7 +187,7 @@ export function DashboardPage() {
         <FinancialInsights
           categories={summary.data?.categories ?? []}
           totals={summary.data?.totals ?? null}
-          currency={primaryCurrency}
+          currency={summaryCurrency}
           status={summary.status}
           onRetry={reloadSummary}
           className="xl:col-span-1"
