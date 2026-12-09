@@ -24,7 +24,7 @@ An agent MUST:
 - check the current Git status before changes;
 - respect existing changes made by other developers;
 - not overwrite changes it does not own;
-- not create commits unless the task requires them;
+- commit completed work locally by default (see section 5);
 - not perform unauthorized pushes;
 - never force push to `dev` or `release`;
 - not delete other developers' branches without authorization;
@@ -41,9 +41,18 @@ An agent MUST:
 
 ## 5. Commits
 
+- Committing completed work **locally is the default behavior**: an agent MUST
+  commit its finished, verified changes locally without waiting for an explicit
+  request. This is a standing instruction and applies to every task.
+- Local commits do **not** grant the right to push, publish or open a pull
+  request; those remain governed by section 6.
+- A change MUST be split into logical commits, one logical change per commit,
+  following the Git Workflow standard.
 - Commits MUST follow the commit conventions of the Git Workflow standard.
 - A commit MUST contain only changes that belong to the task.
 - Commit messages MUST accurately describe the change.
+- An agent MUST NOT commit a change whose verification gate has not passed, and
+  MUST NOT claim completion that was not verified.
 - Commit signing, hooks and pre-commit checks MUST NOT be bypassed without
   approval.
 
