@@ -59,6 +59,12 @@ highest authority within the standard.
 | [PAEONIA Architecture Overview](architecture/overview.md) | PAEONIA system overview and open decisions |
 | [ADR Template](architecture/adr/0000-template.md) | Template for decision records |
 
+### Integrations (`docs/integrations/`)
+
+| Document | Topic |
+| --- | --- |
+| [Open Banking Integration](integrations/open-banking.md) | PSD2 / AIS provider abstraction, modes, localhost dev, security and activation |
+
 ### Agent Governance (`agents/`)
 
 The Agent Governance Standard defines how AI agents act on EpycSolutions Group
