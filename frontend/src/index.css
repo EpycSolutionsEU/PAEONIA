@@ -41,6 +41,22 @@
   --elevation-card: 0 1px 2px rgb(43 37 64 / 0.05), 0 14px 34px -20px rgb(43 37 64 / 0.3);
   --elevation-pop: 0 24px 56px -24px rgb(43 37 64 / 0.42);
   --elevation-dock: 0 1px 2px rgb(43 37 64 / 0.06), 0 16px 32px -20px rgb(43 37 64 / 0.34);
+
+  /* Data visualisation.
+     The series colours are drawn from the fixed brand and semantic palette so
+     charts stay part of the same system; only the grid and axis colours follow
+     the theme. The series order is the order categories are assigned in. */
+  --chart-1: #9d4edd;
+  --chart-2: #64b5f6;
+  --chart-3: #00c2a8;
+  --chart-4: #ffb86b;
+  --chart-5: #ff6b8a;
+  --chart-6: #c77dff;
+  --chart-income: #00c2a8;
+  --chart-expense: #ff6b8a;
+  --chart-net: #9d4edd;
+  --chart-grid: rgb(43 37 64 / 0.08);
+  --chart-axis: #918aa8;
 }
 
 .dark {
@@ -67,6 +83,19 @@
   --elevation-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 20px 48px -26px rgb(0 0 0 / 0.72);
   --elevation-pop: 0 28px 64px -22px rgb(0 0 0 / 0.78);
   --elevation-dock: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 18px 40px -22px rgb(0 0 0 / 0.7);
+
+  /* Data visualisation (see the light theme for the semantics). */
+  --chart-1: #9d4edd;
+  --chart-2: #64b5f6;
+  --chart-3: #00c2a8;
+  --chart-4: #ffb86b;
+  --chart-5: #ff6b8a;
+  --chart-6: #c77dff;
+  --chart-income: #00c2a8;
+  --chart-expense: #ff6b8a;
+  --chart-net: #b06bf0;
+  --chart-grid: rgb(255 255 255 / 0.08);
+  --chart-axis: #9a89c6;
 }
 
 @theme inline {
@@ -105,6 +134,20 @@
   --shadow-card: var(--elevation-card);
   --shadow-pop: var(--elevation-pop);
   --shadow-dock: var(--elevation-dock);
+
+  /* Data visualisation. These map to the themed variables above, so the
+     generated `text-chart-*` / `bg-chart-*` utilities follow the theme. */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-income: var(--chart-income);
+  --color-chart-expense: var(--chart-expense);
+  --color-chart-net: var(--chart-net);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-axis: var(--chart-axis);
 }
 
 @layer base {

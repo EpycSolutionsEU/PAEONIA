@@ -1,11 +1,25 @@
-// Monthly income and expenses as a compact bar chart.
+// Monthly income, expenses and net cash flow as a composed bar/line chart.
 //
-// The chart is drawn with plain markup: every month is a column with an income
-// and an expense bar, plus a hover tooltip and a screen-reader table carrying
-// the same numbers. That keeps it readable at any width and avoids pulling in a
-// charting library for a single graphic.
+// The chart is drawn with Recharts so the axis, grid and tooltip come from a
+// tested library, while the colours and the surrounding chrome are taken from
+// PAEONIA's own design tokens (see `lib/chartTheme.ts`). The same numbers are
+// repeated in a visually hidden table so the chart stays available to screen
+// readers.
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import {
+  Bar,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import type { TooltipContentProps } from 'recharts'
 import type { DashboardMonth } from '../../lib/api'
+import { useChartTheme } from '../../lib/chartTheme'
 import { formatAmount } from '../../lib/format'
 import { Panel, PanelError, PanelMessage, PanelSkeleton } from './Panel'
 import type { SectionStatus } from './helpers'
@@ -58,71 +72,97 @@ function isFlat(months: DashboardMonth[]): boolean {
   return months.every((month) => Number(month.income) === 0 && Number(month.expenses) === 0)
 }
 
+// One plotted month. `label` is the short axis label, `month` keeps the raw
+// value so the tooltip can spell out the full month name.
+interface ChartDatum {
+  month: string
+  label: string
+  income: number
+  expenses: number
+  net: number
+}
+
 function ChartBody({ months, currency }: { months: DashboardMonth[]; currency: string }) {
   const { t, i18n } = useTranslation()
-  const max = Math.max(
-    1,
-    ...months.map((month) => Math.max(Number(month.income), Number(month.expenses))),
-  )
-  const heightOf = (value: string): number => (Number(value) / max) * 100
+  const chart = useChartTheme()
+  // Gradient ids must be unique per chart; `useId` returns colons, which are
+  // stripped because the id is referenced from a `url(...)` fragment.
+  const gradientId = useId().replace(/:/g, '')
+
+  const data: ChartDatum[] = months.map((month) => ({
+    month: month.month,
+    label: shortMonth(month.month, i18n.language),
+    income: Number(month.income),
+    expenses: Number(month.expenses),
+    net: Number(month.net),
+  }))
+
+  // The axis spans from the largest figure down to zero, and below it when the
+  // net cash flow of some month is negative.
+  const values = data.flatMap((datum) => [datum.income, datum.expenses, datum.net])
+  const yMax = Math.max(1, ...values)
+  const yMin = Math.min(0, ...values)
 
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
-        <LegendItem color="bg-primary" label={t('app.dashboard.chart.legendIncome')} />
-        <LegendItem color="bg-danger" label={t('app.dashboard.chart.legendExpenses')} />
-        <LegendItem color="bg-success" label={t('app.dashboard.chart.legendNet')} shape="line" />
+        <LegendItem color="bg-chart-income" label={t('app.dashboard.chart.legendIncome')} />
+        <LegendItem color="bg-chart-expense" label={t('app.dashboard.chart.legendExpenses')} />
+        <LegendItem color="bg-chart-net" label={t('app.dashboard.chart.legendNet')} shape="line" />
       </div>
 
-      <div className="relative h-52 sm:h-60" aria-hidden="true">
-        <div className="absolute inset-0 flex flex-col justify-between">
-          {[0, 1, 2, 3].map((line) => (
-            <span key={line} className="border-t border-border/60" />
-          ))}
-        </div>
-        <div className="relative flex h-full items-end gap-1">
-          {months.map((month, index) => (
-            <div
-              key={month.month}
-              className="group relative flex h-full flex-1 items-end justify-center gap-[3px]"
-            >
-              <span
-                className="w-1/3 max-w-[12px] rounded-t bg-gradient-to-t from-primary to-secondary"
-                style={{
-                  height: `${heightOf(month.income)}%`,
-                  minHeight: Number(month.income) > 0 ? 3 : 0,
-                }}
-              />
-              <span
-                className="w-1/3 max-w-[12px] rounded-t bg-danger/75"
-                style={{
-                  height: `${heightOf(month.expenses)}%`,
-                  minHeight: Number(month.expenses) > 0 ? 3 : 0,
-                }}
-              />
-              <Tooltip
-                month={month}
-                currency={currency}
-                locale={i18n.language}
-                position={
-                  index === 0
-                    ? 'left-0'
-                    : index === months.length - 1
-                      ? 'right-0'
-                      : 'left-1/2 -translate-x-1/2'
-                }
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-2 flex gap-1" aria-hidden="true">
-        {months.map((month) => (
-          <span key={month.month} className="flex-1 text-center text-[10px] text-subtle sm:text-xs">
-            {shortMonth(month.month, i18n.language)}
-          </span>
-        ))}
+      <div className="h-52 sm:h-60" aria-hidden="true">
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 4 }} barGap={3}>
+            <defs>
+              <linearGradient id={`${gradientId}-income`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={chart.income} stopOpacity={1} />
+                <stop offset="100%" stopColor={chart.income} stopOpacity={0.55} />
+              </linearGradient>
+              <linearGradient id={`${gradientId}-expense`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={chart.expense} stopOpacity={1} />
+                <stop offset="100%" stopColor={chart.expense} stopOpacity={0.55} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} stroke={chart.grid} />
+            <XAxis
+              dataKey="label"
+              tickLine={false}
+              axisLine={false}
+              tickMargin={10}
+              tick={{ fill: chart.axis, fontSize: 11 }}
+            />
+            <YAxis hide domain={[yMin, yMax]} />
+            <Tooltip
+              cursor={{ fill: chart.grid }}
+              content={(props: TooltipContentProps) => (
+                <ChartTooltip {...props} currency={currency} locale={i18n.language} />
+              )}
+            />
+            <Bar
+              dataKey="income"
+              fill={`url(#${gradientId}-income)`}
+              radius={[4, 4, 0, 0]}
+              maxBarSize={16}
+              isAnimationActive={false}
+            />
+            <Bar
+              dataKey="expenses"
+              fill={`url(#${gradientId}-expense)`}
+              radius={[4, 4, 0, 0]}
+              maxBarSize={16}
+              isAnimationActive={false}
+            />
+            <Line
+              dataKey="net"
+              type="monotone"
+              stroke={chart.net}
+              strokeWidth={2}
+              dot={false}
+              isAnimationActive={false}
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
       </div>
 
       <table className="sr-only">
@@ -150,41 +190,39 @@ function ChartBody({ months, currency }: { months: DashboardMonth[]; currency: s
   )
 }
 
-function Tooltip({
-  month,
+// The hover card. It reuses the product's surface tokens so it matches the rest
+// of the interface instead of Recharts' default styling.
+function ChartTooltip({
+  active,
+  payload,
   currency,
   locale,
-  position,
-}: {
-  month: DashboardMonth
-  currency: string
-  locale: string
-  position: string
-}) {
+}: TooltipContentProps & { currency: string; locale: string }) {
   const { t } = useTranslation()
-  const net = Number(month.net)
+  const datum = payload[0]?.payload as ChartDatum | undefined
+
+  if (active !== true || datum === undefined) {
+    return null
+  }
 
   return (
-    <div
-      role="tooltip"
-      className={`pointer-events-none absolute bottom-full z-10 mb-2 hidden w-max rounded-lg border border-border-strong bg-surface-elevated px-3 py-2 text-xs shadow-pop group-hover:block ${position}`}
-    >
-      <p className="font-semibold text-foreground">{longMonth(month.month, locale)}</p>
+    <div className="rounded-lg border border-border-strong bg-surface-elevated px-3 py-2 text-xs shadow-pop">
+      <p className="font-semibold text-foreground">{longMonth(datum.month, locale)}</p>
       <dl className="mt-1.5 space-y-1">
         <TooltipRow
           label={t('app.dashboard.chart.legendIncome')}
-          value={formatAmount(month.income, currency)}
+          value={formatAmount(datum.income, currency)}
           tone="text-success"
         />
         <TooltipRow
           label={t('app.dashboard.chart.legendExpenses')}
-          value={formatAmount(month.expenses, currency)}
+          value={formatAmount(datum.expenses, currency)}
           tone="text-danger"
         />
         <TooltipRow
           label={t('app.dashboard.chart.legendNet')}
-          value={formatAmount(month.net, currency)}
-          tone={net < 0 ? 'text-danger' : 'text-success'}
+          value={formatAmount(datum.net, currency)}
+          tone={datum.net < 0 ? 'text-danger' : 'text-success'}
         />
       </dl>
     </div>
