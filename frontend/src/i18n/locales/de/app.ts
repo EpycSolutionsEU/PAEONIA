@@ -114,6 +114,7 @@ export default {
       bookings_other: '{{count}} Buchungen',
       ratioTitle: 'Einnahmen und Ausgaben',
       ratioEmpty: 'Noch nicht genug Daten für einen Vergleich.',
+      viewAll: 'Alle Auswertungen',
     },
     quickActions: {
       title: 'Schnellaktionen',

@@ -111,9 +111,9 @@ function ChartBody({ months, currency }: { months: DashboardMonth[]; currency: s
         <LegendItem color="bg-chart-net" label={t('app.dashboard.chart.legendNet')} shape="line" />
       </div>
 
-      <div className="h-52 sm:h-60" aria-hidden="true">
+      <div className="h-64 sm:h-72" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 4 }} barGap={3}>
+          <ComposedChart data={data} margin={{ top: 12, right: 4, bottom: 0, left: 4 }} barGap={3}>
             <defs>
               <linearGradient id={`${gradientId}-income`} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor={chart.income} stopOpacity={1} />
@@ -157,8 +157,10 @@ function ChartBody({ months, currency }: { months: DashboardMonth[]; currency: s
               dataKey="net"
               type="monotone"
               stroke={chart.net}
-              strokeWidth={2}
+              strokeWidth={2.5}
+              strokeLinecap="round"
               dot={false}
+              activeDot={{ r: 4, strokeWidth: 0, fill: chart.net }}
               isAnimationActive={false}
             />
           </ComposedChart>

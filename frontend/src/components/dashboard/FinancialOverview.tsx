@@ -30,7 +30,7 @@ export function FinancialOverview({ accounts, totals, months }: FinancialOvervie
   return (
     <section className="card overflow-hidden">
       <div className="grid lg:grid-cols-12">
-        <div className="relative border-b border-border p-6 lg:col-span-5 lg:border-b-0 lg:border-r">
+        <div className="relative flex flex-col justify-center border-b border-border p-6 lg:col-span-5 lg:border-b-0 lg:border-r">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 left-0 h-48 w-72 rounded-full bg-primary/20 blur-3xl"

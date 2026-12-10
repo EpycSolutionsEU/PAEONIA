@@ -6,6 +6,7 @@
 // a failing aggregation never blanks the parts that did load.
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { api, getErrorMessage } from '../lib/api'
 import type { Account, DashboardSummary, Transaction } from '../lib/api'
 import { useSession } from '../session/SessionContext'
@@ -190,6 +191,12 @@ export function DashboardPage() {
           currency={summaryCurrency}
           status={summary.status}
           onRetry={reloadSummary}
+          maxCategories={6}
+          action={
+            <Link to="/insights" className="btn btn-ghost btn-sm">
+              {t('app.dashboard.insights.viewAll')}
+            </Link>
+          }
           className="xl:col-span-1"
         />
       </div>

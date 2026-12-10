@@ -114,6 +114,7 @@ export default {
       bookings_other: '{{count}} bookings',
       ratioTitle: 'Income vs. expenses',
       ratioEmpty: 'Not enough data for a comparison yet.',
+      viewAll: 'All insights',
     },
     quickActions: {
       title: 'Quick actions',

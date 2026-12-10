@@ -4,6 +4,7 @@
 // Both blocks are built from the aggregated bookings only; nothing is inferred
 // or predicted, so an empty period simply stays empty.
 import { useTranslation } from 'react-i18next'
+import type { ReactNode } from 'react'
 import type { DashboardCategory, DashboardTotals } from '../../lib/api'
 import { formatAmount } from '../../lib/format'
 import { formatShare } from './helpers'
@@ -16,6 +17,11 @@ interface FinancialInsightsProps {
   currency: string
   status: SectionStatus
   onRetry: () => void
+  // Optional cap on the number of categories shown. The dashboard keeps the
+  // list short so the panel stays in balance with the chart beside it; the
+  // insights page shows the full breakdown.
+  maxCategories?: number
+  action?: ReactNode
   className?: string
 }
 
@@ -25,14 +31,19 @@ export function FinancialInsights({
   currency,
   status,
   onRetry,
+  maxCategories,
+  action,
   className,
 }: FinancialInsightsProps) {
   const { t } = useTranslation()
+  const visible =
+    maxCategories === undefined ? categories : categories.slice(0, maxCategories)
 
   return (
     <Panel
       title={t('app.dashboard.insights.title')}
       description={t('app.dashboard.insights.description')}
+      action={action}
       className={className}
     >
       {status === 'loading' ? (
@@ -46,10 +57,10 @@ export function FinancialInsights({
       ) : (
         <div className="space-y-5">
           <Ratio totals={totals} currency={currency} />
-          {categories.length === 0 ? (
+          {visible.length === 0 ? (
             <PanelMessage title={t('app.dashboard.insights.empty')} />
           ) : (
-            <CategoryList categories={categories} currency={currency} />
+            <CategoryList categories={visible} currency={currency} />
           )}
         </div>
       )}
@@ -115,7 +126,7 @@ function CategoryList({
       <p className="mb-3 text-xs font-medium uppercase tracking-wide text-subtle">
         {t('app.dashboard.insights.categories')}
       </p>
-      <ul className="space-y-3.5">
+      <ul className="space-y-3">
         {categories.map((entry) => {
           const label =
             entry.category.trim().length === 0
