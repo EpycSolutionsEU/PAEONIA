@@ -23,10 +23,24 @@ export interface UpdateTransactionInput {
   category?: string | null
 }
 
+// The orderings a caller may ask for. Kept to a fixed set so the ORDER BY is
+// never built from user input.
+export type TransactionSort = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc'
+
+const ORDER_BY: Record<TransactionSort, string> = {
+  date_desc: 'booked_at DESC, created_at DESC',
+  date_asc: 'booked_at ASC, created_at ASC',
+  amount_desc: 'amount DESC, booked_at DESC',
+  amount_asc: 'amount ASC, booked_at DESC',
+}
+
 export interface ListTransactionsFilter {
   accountId?: string
   from?: string
   to?: string
+  // Free-text search over description, counterparty and category.
+  search?: string
+  sort: TransactionSort
   limit: number
   offset: number
 }
@@ -61,6 +75,14 @@ export async function listTransactions(
     values.push(filter.to)
     conditions.push(`booked_at <= $${values.length}`)
   }
+  if (filter.search) {
+    // One placeholder reused across the three searchable columns.
+    values.push(likePattern(filter.search))
+    const position = values.length
+    conditions.push(
+      `(description ILIKE $${position} OR counterparty ILIKE $${position} OR category ILIKE $${position})`,
+    )
+  }
 
   const where = `WHERE ${conditions.join(' AND ')}`
 
@@ -74,7 +96,7 @@ export async function listTransactions(
     `SELECT ${TRANSACTION_COLUMNS}
        FROM transactions
        ${where}
-      ORDER BY booked_at DESC, created_at DESC
+      ORDER BY ${ORDER_BY[filter.sort]}
       LIMIT $${values.length - 1} OFFSET $${values.length}`,
     values,
   )
@@ -199,4 +221,15 @@ export async function assertAccountOwnership(
   if (result.rowCount === 0) {
     throw new NotFoundError('The account was not found.')
   }
+}
+
+// Escapes the LIKE wildcards so a search for a literal "%" or "_" matches that
+// character instead of acting as a pattern.
+function likePattern(term: string): string {
+  const escaped = term.replace(/[\\%_]/g, (match) => `\\${match}`)
+  return `%${escaped}%`
+}
+
+export function isTransactionSort(value: string): value is TransactionSort {
+  return value in ORDER_BY
 }

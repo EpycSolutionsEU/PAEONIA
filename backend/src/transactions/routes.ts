@@ -9,13 +9,16 @@ import {
   createTransaction,
   deleteTransaction,
   getTransaction,
+  isTransactionSort,
   listTransactions,
   updateTransaction,
+  type TransactionSort,
   type UpdateTransactionInput,
 } from './service.js'
 
 const DEFAULT_LIMIT = 50
 const MAX_LIMIT = 200
+const MAX_SEARCH_LENGTH = 100
 
 export function registerTransactionRoutes(app: FastifyInstance, context: AppContext): void {
   const { db } = context
@@ -27,6 +30,8 @@ export function registerTransactionRoutes(app: FastifyInstance, context: AppCont
       accountId: query.accountId,
       from: query.from,
       to: query.to,
+      search: readSearch(query.search),
+      sort: readSort(query.sort),
       limit: readLimit(query.limit),
       offset: readOffset(query.offset),
     })
@@ -110,4 +115,24 @@ function readOffset(raw: string | undefined): number {
     throw new ValidationError('"offset" must be a non-negative integer.')
   }
   return value
+}
+
+// A blank search is treated as no search at all, so clearing the field restores
+// the unfiltered list instead of matching everything with an empty pattern.
+function readSearch(raw: string | undefined): string | undefined {
+  if (raw === undefined) return undefined
+  const term = raw.trim()
+  if (term.length === 0) return undefined
+  if (term.length > MAX_SEARCH_LENGTH) {
+    throw new ValidationError(`"search" must not exceed ${MAX_SEARCH_LENGTH} characters.`)
+  }
+  return term
+}
+
+function readSort(raw: string | undefined): TransactionSort {
+  if (raw === undefined) return 'date_desc'
+  if (!isTransactionSort(raw)) {
+    throw new ValidationError('"sort" is not a supported ordering.')
+  }
+  return raw
 }

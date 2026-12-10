@@ -7,10 +7,13 @@
 // the dashboard can never display a stale or invented value.
 import type { Db } from '../common/db.js'
 import type {
+  PublicDashboardBalancePoint,
   PublicDashboardCategory,
   PublicDashboardMonth,
   PublicDashboardSummary,
   PublicDashboardTotals,
+  PublicRecurringCadence,
+  PublicRecurringPayment,
 } from '../types.js'
 
 export interface PeriodRange {
@@ -50,8 +53,11 @@ const PRIMARY_CURRENCY_SQL = `
 
 // Transactions are scoped to the primary currency. Foreign currency bookings
 // are skipped instead of being silently mixed into the totals. A transaction
-// without its own currency falls back to its account's currency.
-const CURRENCY_SCOPE = `COALESCE(t.currency, a.currency) = $4`
+// without its own currency falls back to its account's currency. The
+// placeholder is passed in so each query keeps its own parameter numbering.
+function currencyScope(placeholder: string): string {
+  return `COALESCE(t.currency, a.currency) = ${placeholder}`
+}
 
 // Expenses arrive as negative amounts; the aggregation flips them so the API
 // and the charts always work with positive magnitudes.
@@ -62,7 +68,7 @@ const MONTHLY_SQL = `
     FROM transactions t
     JOIN accounts a ON a.id = t.account_id
    WHERE t.user_id = $1 AND t.booked_at >= $2 AND t.booked_at <= $3
-     AND ${CURRENCY_SCOPE}
+     AND ${currencyScope('$4')}
    GROUP BY 1
    ORDER BY 1
 `
@@ -74,10 +80,46 @@ const CATEGORY_SQL = `
     FROM transactions t
     JOIN accounts a ON a.id = t.account_id
    WHERE t.user_id = $1 AND t.amount < 0 AND t.booked_at >= $2 AND t.booked_at <= $3
-     AND ${CURRENCY_SCOPE}
+     AND ${currencyScope('$4')}
    GROUP BY 1
    ORDER BY 2 DESC
    LIMIT $5
+`
+
+// The opening balances of the primary currency. Together with the monthly
+// movements below this rebuilds the balance at the end of every month.
+const OPENING_BALANCE_SQL = `
+  SELECT COALESCE(SUM(opening_balance), 0)::numeric(14, 2) AS opening
+    FROM accounts
+   WHERE user_id = $1 AND currency = $2
+`
+
+// The net movement per month over the whole history, so the running balance the
+// period starts on is complete. Foreign currency bookings are excluded.
+const MONTHLY_NET_SQL = `
+  SELECT to_char(date_trunc('month', t.booked_at), 'YYYY-MM') AS month,
+         COALESCE(SUM(t.amount), 0)::numeric(14, 2) AS net
+    FROM transactions t
+    JOIN accounts a ON a.id = t.account_id
+   WHERE t.user_id = $1
+     AND ${currencyScope('$2')}
+   GROUP BY 1
+   ORDER BY 1
+`
+
+// Every booking of the period with a counterparty or description, which is the
+// raw material the recurring detection groups by. The label prefers the
+// counterparty and falls back to the description.
+const RECURRING_SQL = `
+  SELECT COALESCE(NULLIF(BTRIM(t.counterparty), ''), NULLIF(BTRIM(t.description), ''), '') AS label,
+         t.category,
+         t.amount,
+         t.booked_at AS "bookedAt"
+    FROM transactions t
+    JOIN accounts a ON a.id = t.account_id
+   WHERE t.user_id = $1 AND t.booked_at >= $2 AND t.booked_at <= $3
+     AND ${currencyScope('$4')}
+   ORDER BY t.booked_at DESC
 `
 
 // Builds the inclusive date range and the ordered month keys for the given
@@ -135,6 +177,165 @@ export function sumMonthly(series: readonly PublicDashboardMonth[]): PublicDashb
   }
 }
 
+// One month of net movement, used to roll the balance forward.
+export interface BalanceMovementRow {
+  month: string
+  net: string
+}
+
+// Rebuilds the balance at the end of every month in the period from the opening
+// balance plus the net movement of every month up to it. Movements before the
+// period are folded into the balance the period starts on, so the series starts
+// at the real balance and never at zero.
+export function buildBalanceSeries(
+  months: readonly string[],
+  openingBalance: string,
+  movements: readonly BalanceMovementRow[],
+): PublicDashboardBalancePoint[] {
+  const firstMonth = months[0]
+  if (firstMonth === undefined) return []
+
+  const ordered = [...movements].sort((left, right) => left.month.localeCompare(right.month))
+  let running = toCents(openingBalance)
+  let index = 0
+  let upcoming = ordered[index]
+
+  while (upcoming !== undefined && upcoming.month < firstMonth) {
+    running += toCents(upcoming.net)
+    index += 1
+    upcoming = ordered[index]
+  }
+
+  return months.map((month) => {
+    while (upcoming !== undefined && upcoming.month <= month) {
+      running += toCents(upcoming.net)
+      index += 1
+      upcoming = ordered[index]
+    }
+    return { month, balance: fromCents(running) }
+  })
+}
+
+// A single booking as far as the recurring detection is concerned.
+export interface RecurringCandidate {
+  label: string
+  category: string | null
+  amount: string
+  bookedAt: string
+}
+
+// How many different months a payment has to appear in to count as recurring,
+// and how far a single amount may deviate from the median before the payment is
+// treated as a one-off rather than a fixed repeat.
+const MIN_RECURRING_MONTHS = 3
+const RECURRING_AMOUNT_TOLERANCE = 0.5
+const MAX_RECURRING_PAYMENTS = 6
+
+// Finds the payments that repeat with a stable amount over several months.
+//
+// The detection is deliberately plain: bookings are grouped by their label
+// (counterparty first, description as the fallback) and their direction, and a
+// group only counts when it appears in at least three different months and its
+// amounts stay close to their median. Nothing is inferred or estimated, so a
+// period without repeats simply yields an empty list.
+export function detectRecurringPayments(
+  rows: readonly RecurringCandidate[],
+  limit: number = MAX_RECURRING_PAYMENTS,
+): PublicRecurringPayment[] {
+  const groups = new Map<string, RecurringCandidate[]>()
+  for (const row of rows) {
+    const label = normalizeLabel(row.label)
+    if (label.length === 0) continue
+    const direction = toCents(row.amount) < 0 ? 'expense' : 'income'
+    const key = `${direction}|${label.toLowerCase()}`
+    const bucket = groups.get(key)
+    if (bucket === undefined) groups.set(key, [{ ...row, label }])
+    else bucket.push({ ...row, label })
+  }
+
+  const detected: PublicRecurringPayment[] = []
+  for (const bucket of groups.values()) {
+    const first = bucket[0]
+    if (first === undefined) continue
+
+    const months = new Set<string>()
+    for (const row of bucket) months.add(row.bookedAt.slice(0, 7))
+    if (months.size < MIN_RECURRING_MONTHS) continue
+
+    const magnitudes = bucket.map((row) => Math.abs(toCents(row.amount)))
+    const median = medianOf(magnitudes)
+    if (median <= 0) continue
+    const stable = magnitudes.every(
+      (value) => Math.abs(value - median) <= median * RECURRING_AMOUNT_TOLERANCE,
+    )
+    if (!stable) continue
+
+    const sorted = [...bucket].sort((left, right) => left.bookedAt.localeCompare(right.bookedAt))
+    const last = sorted[sorted.length - 1]
+    if (last === undefined) continue
+    const totalCents = bucket.reduce((sum, row) => sum + toCents(row.amount), 0)
+
+    detected.push({
+      label: first.label,
+      category: first.category,
+      direction: totalCents < 0 ? 'expense' : 'income',
+      averageAmount: fromCents(Math.round(totalCents / bucket.length)),
+      occurrences: bucket.length,
+      months: months.size,
+      lastAmount: last.amount,
+      lastBookedAt: last.bookedAt,
+      cadence: classifyCadence([...months]),
+    })
+  }
+
+  return detected
+    .sort(
+      (left, right) =>
+        Math.abs(Number(right.averageAmount)) - Math.abs(Number(left.averageAmount)),
+    )
+    .slice(0, limit)
+}
+
+// Trims a label and collapses inner whitespace so the same payee is grouped
+// even when it is written with different spacing.
+function normalizeLabel(value: string): string {
+  return value.trim().replace(/\s+/g, ' ')
+}
+
+// The typical distance between the months of a series, turned into a readable
+// cadence. The median keeps a single irregular month from dominating.
+function classifyCadence(months: readonly string[]): PublicRecurringCadence {
+  const indices = months.map(monthIndex).sort((left, right) => left - right)
+  const gaps: number[] = []
+  for (let i = 1; i < indices.length; i += 1) {
+    const current = indices[i]
+    const previous = indices[i - 1]
+    if (current === undefined || previous === undefined) continue
+    gaps.push(current - previous)
+  }
+
+  const gap = gaps.length === 0 ? 1 : medianOf(gaps)
+  if (gap <= 1) return 'monthly'
+  if (gap <= 4) return 'quarterly'
+  if (gap <= 14) return 'yearly'
+  return 'irregular'
+}
+
+function monthIndex(month: string): number {
+  const [yearPart, monthPart] = month.split('-')
+  return Number(yearPart) * 12 + (Number(monthPart) - 1)
+}
+
+function medianOf(values: readonly number[]): number {
+  if (values.length === 0) return 0
+  const sorted = [...values].sort((left, right) => left - right)
+  const middle = Math.floor(sorted.length / 2)
+  if (sorted.length % 2 === 0) {
+    return ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2
+  }
+  return sorted[middle] ?? 0
+}
+
 export async function getDashboardSummary(
   pool: Db,
   userId: string,
@@ -166,12 +367,20 @@ export async function getDashboardSummary(
     count: row.count,
   }))
 
+  const [openingResult, netResult, recurringResult] = await Promise.all([
+    pool.query<{ opening: string }>(OPENING_BALANCE_SQL, [userId, currency]),
+    pool.query<BalanceMovementRow>(MONTHLY_NET_SQL, [userId, currency]),
+    pool.query<RecurringCandidate>(RECURRING_SQL, [userId, period.from, period.to, currency]),
+  ])
+
   return {
     period: { from: period.from, to: period.to, months: monthCount },
     currency,
     totals: sumMonthly(series),
     monthly: series,
     categories,
+    balance: buildBalanceSeries(period.months, openingResult.rows[0]?.opening ?? '0.00', netResult.rows),
+    recurring: detectRecurringPayments(recurringResult.rows),
   }
 }
 

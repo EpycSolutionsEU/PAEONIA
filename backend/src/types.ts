@@ -205,6 +205,31 @@ export interface PublicDashboardCategory {
   count: number
 }
 
+// The balance at the end of every month, derived from the opening balances plus
+// all bookings up to that month.
+export interface PublicDashboardBalancePoint {
+  month: string
+  balance: string
+}
+
+// How often a detected recurring payment repeats.
+export type PublicRecurringCadence = 'monthly' | 'quarterly' | 'yearly' | 'irregular'
+
+// A payment that repeats with a roughly stable amount over several months.
+// Detected deterministically from the bookings; nothing is predicted.
+export interface PublicRecurringPayment {
+  label: string
+  category: string | null
+  direction: 'income' | 'expense'
+  // Signed average of the recurring amount, so the direction stays visible.
+  averageAmount: string
+  occurrences: number
+  months: number
+  lastAmount: string
+  lastBookedAt: string
+  cadence: PublicRecurringCadence
+}
+
 export interface PublicDashboardSummary {
   period: PublicDashboardPeriod
   // Currency the period figures are reported in. PAEONIA has no exchange
@@ -213,4 +238,6 @@ export interface PublicDashboardSummary {
   totals: PublicDashboardTotals
   monthly: PublicDashboardMonth[]
   categories: PublicDashboardCategory[]
+  balance: PublicDashboardBalancePoint[]
+  recurring: PublicRecurringPayment[]
 }
