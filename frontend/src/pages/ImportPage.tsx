@@ -72,8 +72,15 @@ export function ImportPage() {
   }
 
   return (
-    <div>
-      <h1 className="mb-6 text-2xl font-semibold text-foreground">{t('app.import.title')}</h1>
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            {t('app.import.title')}
+          </h1>
+          <p className="mt-1.5 text-sm text-muted">{t('app.import.subtitle')}</p>
+        </div>
+      </header>
 
       <div className="card space-y-4 p-6">
         <div>

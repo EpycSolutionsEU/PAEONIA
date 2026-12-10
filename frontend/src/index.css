@@ -177,8 +177,12 @@
     color: var(--fg);
   }
 
+  /* Keyboard focus is always visible. Components that draw their own focus
+     ring opt out of the outline (see the `focus-visible:outline-none` in the
+     component layer), so no control ends up with a doubled indicator. */
   :focus-visible {
-    outline: none;
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 
@@ -190,7 +194,7 @@
   /* Buttons */
   .btn {
     @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors;
-    @apply focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
     @apply disabled:cursor-not-allowed disabled:opacity-55;
   }
 
@@ -220,7 +224,7 @@
 
   .icon-button {
     @apply inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border-strong bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-foreground;
-    @apply focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
   }
 
   /* Surfaces */
@@ -270,7 +274,7 @@
 
   .input {
     @apply w-full rounded-lg border border-border-strong bg-surface-elevated px-3 py-2 text-sm text-foreground transition-colors;
-    @apply placeholder:text-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/35;
+    @apply placeholder:text-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/35 focus-visible:outline-none;
     @apply disabled:cursor-not-allowed disabled:opacity-60;
   }
 
@@ -283,7 +287,7 @@
      product's own visual language. */
   .select-trigger {
     @apply flex w-full items-center justify-between gap-2 rounded-lg border border-border-strong bg-surface-elevated px-3 py-2 text-left text-sm text-foreground transition-colors;
-    @apply focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/35;
+    @apply focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/35 focus-visible:outline-none;
     @apply disabled:cursor-not-allowed disabled:opacity-60;
   }
 
@@ -298,7 +302,7 @@
 
   .select-search-input {
     @apply w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm text-foreground transition-colors placeholder:text-subtle;
-    @apply focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/35;
+    @apply focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/35 focus-visible:outline-none;
   }
 
   .select-listbox {
@@ -328,7 +332,7 @@
 
   .segmented-item {
     @apply flex flex-1 items-center justify-center rounded-md px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:text-foreground;
-    @apply focus-visible:ring-2 focus-visible:ring-ring;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
   }
 
   .segmented-item-active {
@@ -365,6 +369,17 @@
     @apply font-medium text-primary underline-offset-2 hover:text-primary-hover hover:underline;
   }
 
+  /* Keyboard-only shortcut that jumps straight past the header to the page
+     content. It is parked above the viewport and slides in once it takes
+     focus. */
+  .skip-link {
+    @apply fixed left-4 top-4 z-[60] -translate-y-24 rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-foreground shadow-pop transition-transform;
+  }
+
+  .skip-link:focus-visible {
+    @apply translate-y-0;
+  }
+
   .nav-link {
     @apply rounded-lg px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-surface-elevated hover:text-foreground;
   }
@@ -399,5 +414,21 @@
 
   .dock-label {
     @apply max-w-full truncate leading-none sm:text-xs;
+  }
+}
+
+/*
+ * Respect a user's request for reduced motion. Transitions and animations are
+ * reduced to an instant state change instead of being removed, so nothing that
+ * relies on an animation ending (for example a focus transition) breaks.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }

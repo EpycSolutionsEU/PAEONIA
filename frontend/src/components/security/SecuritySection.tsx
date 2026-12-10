@@ -1,5 +1,9 @@
 // Card wrapper that gives every account-security area the same structure.
+//
+// It delegates to the shared Panel frame so the security areas use exactly the
+// same chrome as the dashboard, insights and account panels.
 import type { ReactNode } from 'react'
+import { Panel } from '../dashboard/Panel'
 
 interface SecuritySectionProps {
   title: string
@@ -10,15 +14,8 @@ interface SecuritySectionProps {
 
 export function SecuritySection({ title, description, action, children }: SecuritySectionProps) {
   return (
-    <section className="card p-6">
-      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h2 className="text-base font-semibold text-foreground">{title}</h2>
-          {description !== undefined && <p className="text-sm text-muted">{description}</p>}
-        </div>
-        {action}
-      </header>
+    <Panel title={title} description={description} action={action}>
       {children}
-    </section>
+    </Panel>
   )
 }

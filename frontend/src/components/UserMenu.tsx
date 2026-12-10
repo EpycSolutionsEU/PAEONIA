@@ -55,7 +55,7 @@ export function UserMenu() {
         aria-expanded={open}
         aria-label={identity}
         onClick={() => setOpen((value) => !value)}
-        className="flex items-center gap-2 rounded-lg border border-border-strong bg-surface py-1 pl-1 pr-2 text-sm text-foreground transition-colors hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex items-center gap-2 rounded-lg border border-border-strong bg-surface py-1 pl-1 pr-2 text-sm text-foreground transition-colors hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span
           aria-hidden="true"

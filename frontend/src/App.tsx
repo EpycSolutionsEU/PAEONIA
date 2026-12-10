@@ -6,6 +6,7 @@ import { RequireAuth } from './components/RequireAuth'
 import { LoadingState } from './components/auth/LoadingState'
 import { useSession } from './session/SessionContext'
 import { AccountsPage } from './pages/AccountsPage'
+import { AccountDetailPage } from './pages/AccountDetailPage'
 import { AccountPage } from './pages/AccountPage'
 import { AdminLayout } from './pages/admin/AdminLayout'
 import { AdminProvidersPage } from './pages/admin/AdminProvidersPage'
@@ -52,6 +53,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="accounts" element={<AccountsPage />} />
+          <Route path="accounts/:id" element={<AccountDetailPage />} />
           <Route path="transactions" element={<TransactionsPage />} />
           <Route path="insights" element={<InsightsPage />} />
           <Route path="cloud" element={<CloudPage />} />

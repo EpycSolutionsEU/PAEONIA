@@ -286,10 +286,23 @@ export interface UpdateTransactionInput {
   category?: string | null
 }
 
+// The orderings the transaction list accepts for its bookings.
+export type TransactionSort = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc'
+
+export const TRANSACTION_SORTS: readonly TransactionSort[] = [
+  'date_desc',
+  'date_asc',
+  'amount_desc',
+  'amount_asc',
+]
+
 export interface TransactionQuery {
   accountId?: string
   from?: string
   to?: string
+  // Free-text search over description, counterparty and category.
+  search?: string
+  sort?: TransactionSort
   limit?: number
   offset?: number
 }
@@ -377,6 +390,31 @@ export interface DashboardCategory {
   count: number
 }
 
+// The balance at the end of every month, derived from the opening balances plus
+// every booking up to that month.
+export interface DashboardBalancePoint {
+  month: string
+  balance: string
+}
+
+// How often a detected recurring payment repeats.
+export type RecurringCadence = 'monthly' | 'quarterly' | 'yearly' | 'irregular'
+
+// A payment that repeats with a roughly stable amount over several months.
+// Detected on the backend from the bookings; nothing is predicted.
+export interface RecurringPayment {
+  label: string
+  category: string | null
+  direction: 'income' | 'expense'
+  // Signed average of the recurring amount, so the direction stays visible.
+  averageAmount: string
+  occurrences: number
+  months: number
+  lastAmount: string
+  lastBookedAt: string
+  cadence: RecurringCadence
+}
+
 export interface DashboardSummary {
   period: DashboardPeriod
   // Currency the period figures are reported in. PAEONIA has no exchange rates,
@@ -385,6 +423,8 @@ export interface DashboardSummary {
   totals: DashboardTotals
   monthly: DashboardMonth[]
   categories: DashboardCategory[]
+  balance: DashboardBalancePoint[]
+  recurring: RecurringPayment[]
 }
 
 // --- Federated sign-in and access control -----------------------------------
@@ -908,6 +948,8 @@ export const api = {
         accountId: query.accountId,
         from: query.from,
         to: query.to,
+        search: query.search,
+        sort: query.sort,
         limit: query.limit,
         offset: query.offset,
       },

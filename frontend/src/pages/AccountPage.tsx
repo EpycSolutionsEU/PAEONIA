@@ -10,7 +10,7 @@ import { api, getErrorMessage } from '../lib/api'
 import type { CloudPreferences, ProfileOverview } from '../lib/api'
 import { useSession } from '../session/SessionContext'
 import { AuthFeedback } from '../components/auth/AuthFeedback'
-import { Spinner } from '../components/auth/Spinner'
+import { Panel, PanelSkeleton } from '../components/dashboard/Panel'
 import { ProfileFields } from '../components/account/ProfileFields'
 import type { ProfileFormValues } from '../components/account/ProfileFields'
 import { CloudPreferenceFields } from '../components/account/CloudPreferenceFields'
@@ -110,77 +110,82 @@ export function AccountPage() {
     }
   }
 
-  if (loadError !== null) {
-    return <AuthFeedback variant="error">{loadError}</AuthFeedback>
-  }
-
-  if (overview === null) {
-    return (
-      <div className="flex items-center gap-3 text-sm text-muted" role="status">
-        <Spinner className="h-4 w-4 text-primary" />
-        {t('profile.page.loading')}
-      </div>
-    )
-  }
-
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">{t('profile.page.title')}</h1>
-          <p className="mt-1 text-sm text-muted">{t('profile.page.subtitle')}</p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            {t('profile.page.title')}
+          </h1>
+          <p className="mt-1.5 text-sm text-muted">{t('profile.page.subtitle')}</p>
         </div>
-        <SectionNav
-          links={[{ to: '/security', labelKey: 'app.sections.security', icon: ShieldCheck }]}
-        />
-      </div>
-
-      <section className="card p-6">
-        <header className="mb-4 space-y-1">
-          <h2 className="text-base font-semibold text-foreground">
-            {t('profile.page.profileSectionTitle')}
-          </h2>
-          <p className="text-sm text-muted">{t('profile.page.profileSectionDescription')}</p>
-        </header>
-        <form className="space-y-4" onSubmit={handleSaveProfile} noValidate>
-          <ProfileFields
-            values={values}
-            onChange={(patch) => setValues((prev) => ({ ...prev, ...patch }))}
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <SectionNav
+            links={[{ to: '/security', labelKey: 'app.sections.security', icon: ShieldCheck }]}
           />
-          {profileError !== null && <AuthFeedback variant="error">{profileError}</AuthFeedback>}
-          {profileStatus !== null && (
-            <AuthFeedback variant="success">{profileStatus}</AuthFeedback>
-          )}
-          <div className="flex justify-end">
-            <button type="submit" className="btn btn-primary" disabled={savingProfile}>
-              {savingProfile ? t('profile.page.saving') : t('profile.page.saveProfile')}
-            </button>
-          </div>
-        </form>
-      </section>
+        </div>
+      </header>
 
-      <section className="card p-6">
-        <header className="mb-4 space-y-1">
-          <h2 className="text-base font-semibold text-foreground">
-            {t('profile.page.cloudSectionTitle')}
-          </h2>
-          <p className="text-sm text-muted">{t('profile.page.cloudSectionDescription')}</p>
-        </header>
-        <form className="space-y-4" onSubmit={handleSaveCloud} noValidate>
-          <CloudPreferenceFields
-            values={cloud}
-            onChange={(patch) => setCloud((prev) => ({ ...prev, ...patch }))}
-            available={overview.cloudSyncAvailable}
-          />
-          {cloudError !== null && <AuthFeedback variant="error">{cloudError}</AuthFeedback>}
-          {cloudStatus !== null && <AuthFeedback variant="success">{cloudStatus}</AuthFeedback>}
-          <div className="flex justify-end">
-            <button type="submit" className="btn btn-primary" disabled={savingCloud}>
-              {savingCloud ? t('profile.page.saving') : t('profile.page.savePreferences')}
-            </button>
-          </div>
-        </form>
-      </section>
+      {loadError !== null ? (
+        <p className="alert-danger" role="alert">
+          {loadError}
+        </p>
+      ) : (
+        <>
+          <Panel
+            title={t('profile.page.profileSectionTitle')}
+            description={t('profile.page.profileSectionDescription')}
+          >
+            {overview === null ? (
+              <PanelSkeleton rows={4} />
+            ) : (
+              <form className="space-y-4" onSubmit={handleSaveProfile} noValidate>
+                <ProfileFields
+                  values={values}
+                  onChange={(patch) => setValues((prev) => ({ ...prev, ...patch }))}
+                />
+                {profileError !== null && (
+                  <AuthFeedback variant="error">{profileError}</AuthFeedback>
+                )}
+                {profileStatus !== null && (
+                  <AuthFeedback variant="success">{profileStatus}</AuthFeedback>
+                )}
+                <div className="flex justify-end">
+                  <button type="submit" className="btn btn-primary" disabled={savingProfile}>
+                    {savingProfile ? t('profile.page.saving') : t('profile.page.saveProfile')}
+                  </button>
+                </div>
+              </form>
+            )}
+          </Panel>
+
+          <Panel
+            title={t('profile.page.cloudSectionTitle')}
+            description={t('profile.page.cloudSectionDescription')}
+          >
+            {overview === null ? (
+              <PanelSkeleton rows={3} />
+            ) : (
+              <form className="space-y-4" onSubmit={handleSaveCloud} noValidate>
+                <CloudPreferenceFields
+                  values={cloud}
+                  onChange={(patch) => setCloud((prev) => ({ ...prev, ...patch }))}
+                  available={overview.cloudSyncAvailable}
+                />
+                {cloudError !== null && <AuthFeedback variant="error">{cloudError}</AuthFeedback>}
+                {cloudStatus !== null && (
+                  <AuthFeedback variant="success">{cloudStatus}</AuthFeedback>
+                )}
+                <div className="flex justify-end">
+                  <button type="submit" className="btn btn-primary" disabled={savingCloud}>
+                    {savingCloud ? t('profile.page.saving') : t('profile.page.savePreferences')}
+                  </button>
+                </div>
+              </form>
+            )}
+          </Panel>
+        </>
+      )}
     </div>
   )
 }

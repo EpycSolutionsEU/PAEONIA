@@ -12,6 +12,8 @@ import type { Account, DashboardMonth, DashboardSummary } from '../lib/api'
 import { formatAmount } from '../lib/format'
 import { FinancialChart } from '../components/dashboard/FinancialChart'
 import { FinancialInsights } from '../components/dashboard/FinancialInsights'
+import { BalanceChart } from '../components/dashboard/BalanceChart'
+import { RecurringPayments } from '../components/dashboard/RecurringPayments'
 import { Panel, PanelError, PanelMessage, PanelSkeleton } from '../components/dashboard/Panel'
 import { groupBalances, loadingState } from '../components/dashboard/helpers'
 import type { Loadable } from '../components/dashboard/helpers'
@@ -125,6 +127,23 @@ export function InsightsPage() {
             <FinancialInsights
               categories={summary.data?.categories ?? []}
               totals={summary.data?.totals ?? null}
+              currency={primaryCurrency}
+              status={summary.status}
+              onRetry={retry}
+              className="xl:col-span-1"
+            />
+          </div>
+
+          <div className="grid gap-6 xl:grid-cols-3">
+            <BalanceChart
+              balance={summary.data?.balance ?? []}
+              currency={primaryCurrency}
+              status={summary.status}
+              onRetry={retry}
+              className="xl:col-span-2"
+            />
+            <RecurringPayments
+              payments={summary.data?.recurring ?? []}
               currency={primaryCurrency}
               status={summary.status}
               onRetry={retry}

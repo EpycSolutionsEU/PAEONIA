@@ -16,7 +16,6 @@ export default {
   page: {
     title: 'Account settings',
     subtitle: 'Manage your personal details and how PAEONIA should work for you.',
-    loading: 'Loading your account…',
     profileSectionTitle: 'Personal profile',
     profileSectionDescription:
       'Your master data. The display name is what others see across your workspace; the remaining details personalise PAEONIA.',
@@ -92,6 +91,18 @@ export default {
     mixedCurrency: 'Accounts use more than one currency; each currency stays separate.',
     sectionActive: 'Active accounts',
     sectionArchived: 'Archived accounts',
+    detail: {
+      title: 'Account',
+      back: 'All accounts',
+      notFound: 'This account could not be found.',
+      notFoundHint: 'It no longer exists or belongs to a different workspace.',
+      facts: 'Account details',
+      created: 'Added on',
+      recent: 'Recent bookings',
+      recentDescription: 'The most recent movements on this account.',
+      viewAll: 'All transactions',
+      emptyTransactions: 'No bookings on this account yet.',
+    },
     source: {
       manual: 'Manual',
       connected: 'Connected',

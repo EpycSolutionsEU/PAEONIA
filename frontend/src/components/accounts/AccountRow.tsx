@@ -33,7 +33,9 @@ import type { Account, AccountSource, AccountType } from '../../lib/api'
 import { formatAmount } from '../../lib/format'
 import { Select } from '../ui/Select'
 
-const TYPE_ICONS: Record<AccountType, LucideIcon> = {
+// The icon that represents an account type. Shared with the account detail
+// view so an account looks the same wherever it appears.
+export const TYPE_ICONS: Record<AccountType, LucideIcon> = {
   checking: Wallet,
   overnight: Hourglass,
   savings: PiggyBank,
@@ -281,11 +283,13 @@ export function AccountRow({ account, onChanged, onError }: AccountRowProps) {
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate text-sm font-semibold text-foreground">{account.name}</p>
-              <SourceBadge source={account.source} label={t(`profile.accounts.source.${account.source}`)} />
-              {account.connectionStatus !== null && (
-                <ConnectionBadge status={account.connectionStatus} />
-              )}
+              <Link
+                to={`/accounts/${encodeURIComponent(account.id)}`}
+                className="truncate text-sm font-semibold text-foreground transition-colors hover:text-primary"
+              >
+                {account.name}
+              </Link>
+              <AccountBadges account={account} />
             </div>
             <p className="truncate text-xs text-subtle">{subtitle}</p>
           </div>
@@ -349,6 +353,18 @@ export function AccountRow({ account, onChanged, onError }: AccountRowProps) {
         </div>
       </div>
     </li>
+  )
+}
+
+// The markers next to an account name: where it came from and, for a connected
+// account, whether the bank link is still healthy.
+export function AccountBadges({ account }: { account: Account }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <SourceBadge source={account.source} label={t(`profile.accounts.source.${account.source}`)} />
+      {account.connectionStatus !== null && <ConnectionBadge status={account.connectionStatus} />}
+    </>
   )
 }
 

@@ -29,7 +29,7 @@ export function PasswordInput({ label, hint, error, ...props }: PasswordInputPro
           aria-label={toggleLabel}
           aria-pressed={visible}
           title={toggleLabel}
-          className="mr-1 rounded-md p-1.5 text-subtle transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          className="mr-1 rounded-md p-1.5 text-subtle transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {visible ? <EyeOffGlyph /> : <EyeGlyph />}
         </button>

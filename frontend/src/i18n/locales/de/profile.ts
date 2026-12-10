@@ -17,7 +17,6 @@ export default {
   page: {
     title: 'Kontoeinstellungen',
     subtitle: 'Verwalte deine persönlichen Angaben und wie PAEONIA für dich arbeiten soll.',
-    loading: 'Dein Konto wird geladen…',
     profileSectionTitle: 'Persönliches Profil',
     profileSectionDescription:
       'Deine Stammdaten. Der Anzeigename ist das, was andere in deinem Arbeitsbereich sehen; die übrigen Angaben personalisieren PAEONIA.',
@@ -94,6 +93,18 @@ export default {
       'Die Konten verwenden mehr als eine Währung; jede Währung bleibt für sich.',
     sectionActive: 'Aktive Konten',
     sectionArchived: 'Archivierte Konten',
+    detail: {
+      title: 'Konto',
+      back: 'Alle Konten',
+      notFound: 'Dieses Konto wurde nicht gefunden.',
+      notFoundHint: 'Es existiert nicht mehr oder gehört zu einem anderen Arbeitsbereich.',
+      facts: 'Kontodetails',
+      created: 'Angelegt am',
+      recent: 'Letzte Buchungen',
+      recentDescription: 'Die jüngsten Bewegungen auf diesem Konto.',
+      viewAll: 'Alle Transaktionen',
+      emptyTransactions: 'Noch keine Buchungen auf diesem Konto.',
+    },
     source: {
       manual: 'Manuell',
       connected: 'Verbunden',

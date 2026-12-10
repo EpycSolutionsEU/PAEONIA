@@ -1,11 +1,16 @@
-// Transaction management page: filter, list, create and delete bookings.
+// Transaction management page: filter, search, sort, page, create, edit and
+// delete bookings.
+//
+// The list is driven entirely by the backend query, so the filters, the search
+// term, the ordering and the page always describe the same result set. Editing
+// happens in place: a row grows into a small form instead of opening a dialog.
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import { Upload } from 'lucide-react'
-import { api, getErrorMessage } from '../lib/api'
-import type { Account, Transaction } from '../lib/api'
+import { Pencil, Upload } from 'lucide-react'
+import { api, getErrorMessage, TRANSACTION_SORTS } from '../lib/api'
+import type { Account, Transaction, TransactionSort } from '../lib/api'
 import { formatAmount, formatDate } from '../lib/format'
 import { Select } from '../components/ui/Select'
 import { SectionNav } from '../components/navigation/SectionNav'
@@ -16,6 +21,7 @@ interface FilterState {
   accountId: string
   from: string
   to: string
+  search: string
 }
 
 interface CreateFormState {
@@ -27,11 +33,19 @@ interface CreateFormState {
   category: string
 }
 
+interface EditFormState {
+  bookedAt: string
+  amount: string
+  description: string
+  counterparty: string
+  category: string
+}
+
 function today(): string {
   return new Date().toISOString().slice(0, 10)
 }
 
-const EMPTY_FILTERS: FilterState = { accountId: '', from: '', to: '' }
+const EMPTY_FILTERS: FilterState = { accountId: '', from: '', to: '', search: '' }
 
 export function TransactionsPage() {
   const { t } = useTranslation()
@@ -41,12 +55,16 @@ export function TransactionsPage() {
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [sort, setSort] = useState<TransactionSort>('date_desc')
+  const [page, setPage] = useState(0)
   // The list can be opened pre-filtered for one account, for example from the
   // transactions link on an account row.
   const [filters, setFilters] = useState<FilterState>(() => ({
     ...EMPTY_FILTERS,
     accountId: searchParams.get('accountId') ?? '',
   }))
+  // The search field is debounced, so typing does not fire a request per key.
+  const [searchInput, setSearchInput] = useState('')
   const [form, setForm] = useState<CreateFormState>({
     accountId: '',
     bookedAt: today(),
@@ -57,6 +75,15 @@ export function TransactionsPage() {
   })
   const [creating, setCreating] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editForm, setEditForm] = useState<EditFormState>({
+    bookedAt: today(),
+    amount: '',
+    description: '',
+    counterparty: '',
+    category: '',
+  })
+  const [savingEdit, setSavingEdit] = useState(false)
 
   const currencyOf = useCallback(
     (accountId: string): string =>
@@ -86,18 +113,36 @@ export function TransactionsPage() {
     }
   }, [])
 
+  // Keeps the debounced search field and the applied filter in step.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setFilters((current) =>
+        current.search === searchInput ? current : { ...current, search: searchInput },
+      )
+      setPage(0)
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [searchInput])
+
   const loadTransactions = useCallback((): Promise<void> => {
     return api
       .listTransactions({
         accountId: filters.accountId || undefined,
         from: filters.from || undefined,
         to: filters.to || undefined,
+        search: filters.search || undefined,
+        sort,
         limit: PAGE_LIMIT,
+        offset: page * PAGE_LIMIT,
       })
       .then((result) => {
         setTransactions(result.transactions)
         setTotal(result.total)
         setError(null)
+        // A deletion can empty the last page; fall back to the first one.
+        if (result.transactions.length === 0 && page > 0) {
+          setPage(0)
+        }
       })
       .catch((cause: unknown) => {
         setError(getErrorMessage(cause))
@@ -105,11 +150,27 @@ export function TransactionsPage() {
       .finally(() => {
         setLoading(false)
       })
-  }, [filters])
+  }, [filters, sort, page])
 
   useEffect(() => {
     void loadTransactions()
   }, [loadTransactions])
+
+  function applyFilters(patch: Partial<FilterState>): void {
+    setFilters((current) => ({ ...current, ...patch }))
+    setPage(0)
+  }
+
+  function resetFilters(): void {
+    setSearchInput('')
+    setFilters(EMPTY_FILTERS)
+    setPage(0)
+  }
+
+  function changeSort(next: TransactionSort): void {
+    setSort(next)
+    setPage(0)
+  }
 
   async function handleCreate(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
@@ -144,6 +205,41 @@ export function TransactionsPage() {
     }
   }
 
+  function startEditing(transaction: Transaction): void {
+    setEditingId(transaction.id)
+    setEditForm({
+      bookedAt: transaction.bookedAt,
+      amount: transaction.amount,
+      description: transaction.description ?? '',
+      counterparty: transaction.counterparty ?? '',
+      category: transaction.category ?? '',
+    })
+  }
+
+  async function handleSaveEdit(
+    event: FormEvent<HTMLFormElement>,
+    transaction: Transaction,
+  ): Promise<void> {
+    event.preventDefault()
+    setError(null)
+    setSavingEdit(true)
+    try {
+      await api.updateTransaction(transaction.id, {
+        bookedAt: editForm.bookedAt,
+        amount: editForm.amount.trim(),
+        description: editForm.description.trim() || null,
+        counterparty: editForm.counterparty.trim() || null,
+        category: editForm.category.trim() || null,
+      })
+      setEditingId(null)
+      await loadTransactions()
+    } catch (cause) {
+      setError(getErrorMessage(cause))
+    } finally {
+      setSavingEdit(false)
+    }
+  }
+
   async function handleDelete(transaction: Transaction): Promise<void> {
     const confirmed = window.confirm(t('app.transactions.deleteConfirm'))
     if (!confirmed) return
@@ -159,17 +255,23 @@ export function TransactionsPage() {
     }
   }
 
-  return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-foreground">{t('app.transactions.title')}</h1>
-        <SectionNav links={[{ to: '/import', labelKey: 'app.sections.import', icon: Upload }]} />
-      </div>
+  const pages = Math.max(1, Math.ceil(total / PAGE_LIMIT))
+  const hasFilters =
+    filters.accountId !== '' || filters.from !== '' || filters.to !== '' || filters.search !== ''
 
-      <form
-        className="card mb-6 grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
-        onSubmit={handleCreate}
-      >
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            {t('app.transactions.title')}
+          </h1>
+          <p className="mt-1.5 text-sm text-muted">{t('app.transactions.subtitle')}</p>
+        </div>
+        <SectionNav links={[{ to: '/import', labelKey: 'app.sections.import', icon: Upload }]} />
+      </header>
+
+      <form className="card grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-4 lg:items-end" onSubmit={handleCreate}>
         <div>
           <label className="label" htmlFor="tx-account">
             {t('app.transactions.fields.account')}
@@ -261,7 +363,7 @@ export function TransactionsPage() {
         </div>
       </form>
 
-      <div className="card mb-6 grid gap-4 p-6 sm:grid-cols-3">
+      <div className="card grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
         <div>
           <label className="label" htmlFor="filter-account">
             {t('app.transactions.filter.account')}
@@ -269,7 +371,7 @@ export function TransactionsPage() {
           <Select
             id="filter-account"
             value={filters.accountId}
-            onChange={(accountId) => setFilters({ ...filters, accountId })}
+            onChange={(accountId) => applyFilters({ accountId })}
             options={[
               { value: '', label: t('app.transactions.filter.allAccounts') },
               ...accounts.map((account) => ({ value: account.id, label: account.name })),
@@ -284,7 +386,7 @@ export function TransactionsPage() {
             id="filter-from"
             type="date"
             value={filters.from}
-            onChange={(event) => setFilters({ ...filters, from: event.target.value })}
+            onChange={(event) => applyFilters({ from: event.target.value })}
             className="input"
           />
         </div>
@@ -296,14 +398,51 @@ export function TransactionsPage() {
             id="filter-to"
             type="date"
             value={filters.to}
-            onChange={(event) => setFilters({ ...filters, to: event.target.value })}
+            onChange={(event) => applyFilters({ to: event.target.value })}
             className="input"
           />
+        </div>
+        <div>
+          <label className="label" htmlFor="filter-sort">
+            {t('app.transactions.filter.sort')}
+          </label>
+          <Select
+            id="filter-sort"
+            value={sort}
+            onChange={(value) => changeSort(value as TransactionSort)}
+            options={TRANSACTION_SORTS.map((value) => ({
+              value,
+              label: t(`app.transactions.sort.${value}`),
+            }))}
+          />
+        </div>
+        <div className="sm:col-span-2 lg:col-span-3">
+          <label className="label" htmlFor="filter-search">
+            {t('app.transactions.filter.search')}
+          </label>
+          <input
+            id="filter-search"
+            type="search"
+            value={searchInput}
+            placeholder={t('app.transactions.filter.searchPlaceholder')}
+            onChange={(event) => setSearchInput(event.target.value)}
+            className="input"
+          />
+        </div>
+        <div className="flex sm:col-span-2 lg:col-span-1">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={!hasFilters && searchInput === ''}
+            onClick={resetFilters}
+          >
+            {t('app.transactions.filter.reset')}
+          </button>
         </div>
       </div>
 
       {error !== null && (
-        <p className="alert-danger mb-4" role="alert">
+        <p className="alert-danger" role="alert">
           {error}
         </p>
       )}
@@ -311,10 +450,12 @@ export function TransactionsPage() {
       {loading ? (
         <p className="text-muted">{t('app.transactions.loading')}</p>
       ) : transactions.length === 0 ? (
-        <p className="text-muted">{t('app.transactions.empty')}</p>
+        <p className="text-muted">
+          {hasFilters ? t('app.transactions.emptyFiltered') : t('app.transactions.empty')}
+        </p>
       ) : (
         <>
-          <p className="mb-2 text-sm text-muted">
+          <p className="text-sm text-muted">
             {t('app.transactions.showing', { count: transactions.length, total })}
           </p>
           <div className="card overflow-x-auto">
@@ -330,32 +471,166 @@ export function TransactionsPage() {
                 </tr>
               </thead>
               <tbody>
-                {transactions.map((transaction) => (
-                  <tr key={transaction.id} className="border-b border-border last:border-0">
-                    <td className="whitespace-nowrap px-4 py-3 text-muted">
-                      {formatDate(transaction.bookedAt)}
-                    </td>
-                    <td className="px-4 py-3 text-foreground">{transaction.description ?? '-'}</td>
-                    <td className="px-4 py-3 text-muted">{transaction.counterparty ?? '-'}</td>
-                    <td className="px-4 py-3 text-muted">{transaction.category ?? '-'}</td>
-                    <td className="px-4 py-3 text-right text-foreground">
-                      {formatAmount(transaction.amount, currencyOf(transaction.accountId))}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void handleDelete(transaction)}
-                        className="btn btn-danger btn-sm"
-                      >
-                        {t('app.transactions.delete')}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {transactions.map((transaction) =>
+                  editingId === transaction.id ? (
+                    <tr key={transaction.id} className="border-b border-border bg-surface-muted/40">
+                      <td colSpan={6} className="px-4 py-4">
+                        <form
+                          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                          onSubmit={(event) => void handleSaveEdit(event, transaction)}
+                        >
+                          <div>
+                            <label className="label" htmlFor={`edit-date-${transaction.id}`}>
+                              {t('app.transactions.fields.date')}
+                            </label>
+                            <input
+                              id={`edit-date-${transaction.id}`}
+                              type="date"
+                              required
+                              className="input"
+                              value={editForm.bookedAt}
+                              onChange={(event) =>
+                                setEditForm({ ...editForm, bookedAt: event.target.value })
+                              }
+                            />
+                          </div>
+                          <div>
+                            <label className="label" htmlFor={`edit-amount-${transaction.id}`}>
+                              {t('app.transactions.fields.amount')}
+                            </label>
+                            <input
+                              id={`edit-amount-${transaction.id}`}
+                              type="text"
+                              inputMode="decimal"
+                              required
+                              className="input"
+                              value={editForm.amount}
+                              onChange={(event) =>
+                                setEditForm({ ...editForm, amount: event.target.value })
+                              }
+                            />
+                          </div>
+                          <div>
+                            <label className="label" htmlFor={`edit-category-${transaction.id}`}>
+                              {t('app.transactions.fields.category')}
+                            </label>
+                            <input
+                              id={`edit-category-${transaction.id}`}
+                              type="text"
+                              className="input"
+                              value={editForm.category}
+                              onChange={(event) =>
+                                setEditForm({ ...editForm, category: event.target.value })
+                              }
+                            />
+                          </div>
+                          <div>
+                            <label className="label" htmlFor={`edit-description-${transaction.id}`}>
+                              {t('app.transactions.fields.description')}
+                            </label>
+                            <input
+                              id={`edit-description-${transaction.id}`}
+                              type="text"
+                              className="input"
+                              value={editForm.description}
+                              onChange={(event) =>
+                                setEditForm({ ...editForm, description: event.target.value })
+                              }
+                            />
+                          </div>
+                          <div>
+                            <label className="label" htmlFor={`edit-counterparty-${transaction.id}`}>
+                              {t('app.transactions.fields.counterparty')}
+                            </label>
+                            <input
+                              id={`edit-counterparty-${transaction.id}`}
+                              type="text"
+                              className="input"
+                              value={editForm.counterparty}
+                              onChange={(event) =>
+                                setEditForm({ ...editForm, counterparty: event.target.value })
+                              }
+                            />
+                          </div>
+                          <div className="flex items-end justify-end gap-2">
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              disabled={savingEdit}
+                              onClick={() => setEditingId(null)}
+                            >
+                              {t('app.transactions.cancel')}
+                            </button>
+                            <button type="submit" className="btn btn-primary btn-sm" disabled={savingEdit}>
+                              {savingEdit ? t('app.transactions.saving') : t('app.transactions.save')}
+                            </button>
+                          </div>
+                        </form>
+                      </td>
+                    </tr>
+                  ) : (
+                    <tr key={transaction.id} className="border-b border-border last:border-0">
+                      <td className="whitespace-nowrap px-4 py-3 text-muted">
+                        {formatDate(transaction.bookedAt)}
+                      </td>
+                      <td className="px-4 py-3 text-foreground">{transaction.description ?? '-'}</td>
+                      <td className="px-4 py-3 text-muted">{transaction.counterparty ?? '-'}</td>
+                      <td className="px-4 py-3 text-muted">{transaction.category ?? '-'}</td>
+                      <td className="px-4 py-3 text-right text-foreground">
+                        {formatAmount(transaction.amount, currencyOf(transaction.accountId))}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            className="icon-button h-8 w-8"
+                            disabled={busy}
+                            title={t('app.transactions.edit')}
+                            aria-label={t('app.transactions.edit')}
+                            onClick={() => startEditing(transaction)}
+                          >
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleDelete(transaction)}
+                            className="btn btn-danger btn-sm"
+                          >
+                            {t('app.transactions.delete')}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ),
+                )}
               </tbody>
             </table>
           </div>
+
+          {total > PAGE_LIMIT && (
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={page === 0 || loading}
+                onClick={() => setPage((current) => Math.max(0, current - 1))}
+              >
+                {t('app.transactions.pagination.previous')}
+              </button>
+              <span className="text-sm text-muted">
+                {t('app.transactions.pagination.page', { page: page + 1, pages })}
+              </span>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={page >= pages - 1 || loading}
+                onClick={() => setPage((current) => current + 1)}
+              >
+                {t('app.transactions.pagination.next')}
+              </button>
+            </div>
+          )}
         </>
       )}
     </div>
