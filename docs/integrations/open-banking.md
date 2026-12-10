@@ -25,7 +25,6 @@ directly. Everything outside the provider implementations depends only on the
 | `BankProvider` | The uniform provider interface (see section 2.1). |
 | `providers/mock.ts` | Fully local provider; deterministic test data, no network. |
 | `providers/tink.ts` | Tink provider for the German market (sandbox and production). |
-| `providers/enablebanking.ts` | Enable Banking provider: self-service, JWT (RS256) auth, session-based consent. |
 | `registry.ts` | Selects the active provider from the configuration. It is the **only** place that knows concrete providers. |
 | `service.ts` | Orchestration: connection lifecycle, synchronisation, de-duplication. The only module that knows the banking database tables. |
 | `routes.ts` | HTTP endpoints for the connection flow and the provider callback. |
@@ -59,8 +58,8 @@ There are three modes, selected through the central configuration
 | Mode | Provider | Network | Use |
 | --- | --- | --- | --- |
 | `mock` | `mock` | none | Local development and automated tests. No credentials. |
-| `sandbox` | `tink` or `enablebanking` | yes (the provider's test environment) | End-to-end test of the real provider flow with test banks. |
-| `production` | `tink` or `enablebanking` | yes (live banks) | Real bank accounts. Requires `NODE_ENV=production`. |
+| `sandbox` | `tink` | yes (Tink's test environment) | End-to-end test of the real provider flow with test banks. |
+| `production` | `tink` | yes (live banks) | Real bank accounts. Requires `NODE_ENV=production`. |
 
 `mock` is the default, so the application is fully usable on localhost without
 any external account. The mode is independent from the provider: the
@@ -77,7 +76,6 @@ availability for the German market, not from a single hard-wired vendor.
 | **finAPI** | very high (Berlin Group XS2A, ~all DE banks) | yes (`sandbox.finapi.io`) | via redirect URI on the Access API | Client credentials required; finAPI's own PSD2 licence can be used, otherwise a bank registration plus QWAC/QSEAL certificates are needed | Strongest raw DE coverage; the integration is a custom REST client. Testing with real bank accounts requires the KYC process. |
 | **Tink** | high | yes (Console sandbox + "Test Open banking redirect" test provider) | sandbox: yes; production: registered **HTTPS** only | Console app with client id/secret. **Real bank accounts require an Enterprise agreement** (contact sales + Know-Your-Business); there is **no self-service path**. | Ready-made Tink Link consent flow, OAuth token endpoint, account/transaction API. Sandbox returns **test data only**. |
 | **GoCardless Bank Account Data** | high | yes | yes | — | **Excluded:** new self-service registration was disabled, so a new integration cannot be onboarded reliably. |
-| **Enable Banking** | high (many DE banks) | yes (ASPSP sandboxes with documented DE test credentials) | sandbox: yes; production: whitelisted redirect | **Real accounts are self-service:** register a production app and activate it in **restricted mode by linking your own accounts** — no contract required, also for individual non-commercial use. | JWT (RS256, app private key) auth; ASPSPs / authorisation / sessions / balances / transactions API. |
 
 ### 3.1 Which provider can actually deliver real bank data
 
@@ -92,10 +90,6 @@ this document:
 - **finAPI** can connect real accounts, but doing so requires the KYC process
   and a commercial order; it can use finAPI's own PSD2 licence instead of your
   own.
-- **Enable Banking** is the only one of the three where a private developer can
-  connect **their own real bank accounts** without a contract: a production app
-  is activated in **restricted mode by linking your own accounts**, and it then
-  returns only the accounts you linked.
 
 ### 3.2 Decision
 
@@ -115,9 +109,9 @@ Reasons for Tink:
   licence is not required to start.
 
 Caveat: Tink reproduces the flow locally but, per section 3.1, cannot connect
-real bank accounts without an Enterprise agreement. For real data before a
-contract, **Enable Banking**'s restricted mode is the self-service option; it
-slots into the same `BankProvider` interface.
+real bank accounts without an Enterprise agreement. A provider that offers a
+self-service path for real accounts can be added later; it slots into the same
+`BankProvider` interface.
 
 Reasons against a single hard-wired vendor: German coverage, pricing and access
 conditions change. finAPI currently has the broadest direct bank coverage and
@@ -133,16 +127,12 @@ All settings are server-side. The full list with defaults is in
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `OPEN_BANKING_PROVIDER` | `mock` | `mock`, `tink` or `enablebanking`. |
-| `OPEN_BANKING_MODE` | `mock` (tink/enablebanking: `sandbox`) | `mock`, `sandbox` or `production`. |
+| `OPEN_BANKING_PROVIDER` | `mock` | `mock` or `tink`. |
+| `OPEN_BANKING_MODE` | `mock` (tink: `sandbox`) | `mock`, `sandbox` or `production`. |
 | `TINK_CLIENT_ID` | – | Required when `OPEN_BANKING_PROVIDER=tink`. |
 | `TINK_CLIENT_SECRET` | – | Required when `OPEN_BANKING_PROVIDER=tink`. |
 | `TINK_MARKET` | `DE` | Market used by the consent flow. |
 | `TINK_LOCALE` | `de_DE` | Locale used by the consent flow. |
-| `ENABLE_BANKING_APPLICATION_ID` | – | Required when `OPEN_BANKING_PROVIDER=enablebanking`; the JWT `kid`. |
-| `ENABLE_BANKING_PRIVATE_KEY` | – | Required when `OPEN_BANKING_PROVIDER=enablebanking`; PEM RSA key (literal `\n` accepted). |
-| `ENABLE_BANKING_COUNTRY` | `DE` | Country used to list ASPSPs and start a consent. |
-| `ENABLE_BANKING_BASE_URL` | `https://api.enablebanking.com` | API base URL (override for a proxy or test environment). |
 
 The callback URI is derived from `API_ORIGIN`: `${API_ORIGIN}/banking/callback`
 (see section 7). It always points at the backend, never at the frontend.
@@ -282,9 +272,7 @@ The flow is a standard redirect-based OAuth-style flow:
 **localhost redirect:** Tink Link explicitly supports a local web server on the
 redirect URI, so the real flow can be tested on localhost. Register
 `http://localhost:3001/banking/callback` as an allowed redirect URI in the Tink
-Console app. Enable Banking requires the redirect URL to be registered in its
-Control Panel first; an unregistered URL is rejected with
-`REDIRECT_URI_NOT_ALLOWED`.
+Console app.
 
 **Production constraint:** for live bank connections some ASPSPs validate the
 redirect URI's domain against the CN of the eIDAS certificate, so a publicly
@@ -345,13 +333,10 @@ Provider error text is never stored or returned verbatim.
 ## 10. Security
 
 - No bank passwords or bank credentials are stored, processed in the frontend,
-  or logged. The bank login happens exclusively at the provider (Tink Link, the
-  Enable Banking consent page, or the mock consent page).
+  or logged. The bank login happens exclusively at the provider (Tink Link or
+  the mock consent page).
 - Provider secrets (`TINK_CLIENT_SECRET`) are server-side only. No secret is ever
   placed in a `VITE_*` value or shipped in the frontend bundle.
-- Enable Banking's RSA private key is server-side only; every provider request
-  carries a short-lived JWT signed with it, and the key is never sent to the
-  frontend.
 - Access and refresh tokens are stored **encrypted at rest** with AES-256-GCM
   (`encryptSecret`, keyed by `AUTH_SECRET`) and are decrypted just in time for a
   provider call.
@@ -404,27 +389,9 @@ To enable live bank connections with Tink:
    account data.
 5. **`OPEN_BANKING_MODE=production`** with `NODE_ENV=production`.
 
-### 12.2 Enable Banking (self-service)
-
-Enable Banking is the self-service path for real accounts: a production
-application is activated in **restricted mode by linking your own accounts**,
-without a commercial contract, and then returns only the linked accounts.
-
-1. **Production application** – create it in the Control Panel and activate it
-   by linking accounts (restricted mode).
-2. **Credentials** – copy the application id and download the generated RSA
-   private key (`ENABLE_BANKING_APPLICATION_ID`, `ENABLE_BANKING_PRIVATE_KEY`).
-3. **Registered redirect URL** – register `${API_ORIGIN}/banking/callback` in the
-   Control Panel.
-4. **`OPEN_BANKING_MODE=production`** with `NODE_ENV=production`.
-
-Connecting arbitrary third-party customers (rather than your own accounts)
-requires a commercial agreement and is out of scope here.
-
 Items verified against the live provider during onboarding are marked with
 `ACTIVATION:` comments in the provider implementations: for Tink the exact
-`credentials_id` callback parameter name and the revoke endpoint, for Enable
-Banking the stability of the ASPSP name used as the external id.
+`credentials_id` callback parameter name and the revoke endpoint.
 
 ## 13. References
 
@@ -436,8 +403,6 @@ Banking the stability of the ASPSP name used as the external id.
   <https://docs.tink.com/resources/console/test-providers>
 - Tink – connecting to banks with Tink Link:
   <https://docs.tink.com/entries/articles/connect-tink-link>
-- Enable Banking – Control Panel and API (base `https://api.enablebanking.com`,
-  JWT RS256 authentication): <https://enablebanking.com>
 - finAPI – Access API and XS2A sandbox:
   <https://documentation.finapi.io/access/registering-with-an-aspsp-to-gain-tpp-api-access>,
   <https://documentation.finapi.io/xs2a/01-getting-started>

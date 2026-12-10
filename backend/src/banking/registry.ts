@@ -5,7 +5,6 @@
 // open-banking provider means adding an implementation and a branch below —
 // nothing else in the account architecture has to change.
 import type { Config } from '../config.js'
-import { EnableBankingProvider } from './providers/enablebanking.js'
 import { MockBankProvider } from './providers/mock.js'
 import { TinkBankProvider } from './providers/tink.js'
 import type { BankProvider } from './types.js'
@@ -20,15 +19,6 @@ export function createBankProvider(config: Config): BankProvider {
       market: openBanking.tink.market,
       locale: openBanking.tink.locale,
       sandbox: openBanking.mode === 'sandbox',
-    })
-  }
-
-  if (openBanking.provider === 'enablebanking' && openBanking.enablebanking) {
-    return new EnableBankingProvider({
-      applicationId: openBanking.enablebanking.applicationId,
-      privateKey: openBanking.enablebanking.privateKey,
-      country: openBanking.enablebanking.country,
-      baseUrl: openBanking.enablebanking.baseUrl,
     })
   }
 

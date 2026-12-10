@@ -152,7 +152,6 @@ export class BankProviderError extends Error {
   readonly code:
     | 'authorization_failed'
     | 'authorization_expired'
-    | 'provider_not_active'
     | 'provider_unavailable'
     | 'rate_limited'
     | 'sync_failed'

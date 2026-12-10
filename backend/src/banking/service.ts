@@ -670,8 +670,6 @@ function syncErrorMessage(code: BankProviderError['code'] | 'unknown'): string {
       return 'The bank authorization has expired. Please renew the connection.'
     case 'authorization_failed':
       return 'The bank authorization was not granted.'
-    case 'provider_not_active':
-      return 'The bank provider application is not active yet.'
     case 'rate_limited':
       return 'The bank provider rate limit was reached. Please try again later.'
     case 'provider_unavailable':
@@ -699,12 +697,6 @@ export function mapProviderError(error: unknown): AppError {
         return new ConflictError('The bank authorization has expired. Please renew the connection.')
       case 'authorization_failed':
         return new ValidationError('The bank authorization was not granted.')
-      case 'provider_not_active':
-        return new AppError(
-          503,
-          'provider_not_active',
-          'The bank provider application is not active yet.',
-        )
       case 'not_configured':
         return new AppError(503, 'provider_not_configured', 'The bank provider is not configured.')
       case 'provider_unavailable':

@@ -9,17 +9,12 @@
 // failure).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createVerify, generateKeyPairSync } from 'node:crypto'
 import { loadConfig } from '../src/config.js'
 import { ConflictError } from '../src/common/errors.js'
 import type { Db } from '../src/common/db.js'
 import { BankProviderError, type BankProvider, type ProviderConnection } from '../src/banking/types.js'
 import { MockBankProvider } from '../src/banking/providers/mock.js'
 import { TinkBankProvider } from '../src/banking/providers/tink.js'
-import {
-  EnableBankingProvider,
-  type EnableBankingProviderOptions,
-} from '../src/banking/providers/enablebanking.js'
 import { createBankProvider } from '../src/banking/registry.js'
 import { listBankInstitutions, mapProviderError } from '../src/banking/service.js'
 
@@ -351,236 +346,12 @@ test('Tink outside sandbox uses the client-scoped provider list', async () => {
   await assert.rejects(() => provider.connectInstitution(), isProviderError('not_configured'))
 })
 
-// --- Enable Banking provider ------------------------------------------------
-
-// A real RSA key pair so the JWT can be verified without a network round trip.
-const { privateKey: TEST_PRIVATE_KEY, publicKey: TEST_PUBLIC_KEY } = generateKeyPairSync('rsa', {
-  modulusLength: 2048,
-  publicKeyEncoding: { type: 'spki', format: 'pem' },
-  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-})
-
-function enableBankingOptions(
-  overrides: Partial<EnableBankingProviderOptions> = {},
-): EnableBankingProviderOptions {
-  return {
-    applicationId: 'app-123',
-    privateKey: TEST_PRIVATE_KEY,
-    country: 'DE',
-    baseUrl: 'https://api.enablebanking.test',
-    ...overrides,
-  }
-}
-
-function enableBankingConnection(overrides: Partial<ProviderConnection> = {}): ProviderConnection {
-  return {
-    externalConnectionId: 'session-1',
-    accessToken: '',
-    refreshToken: null,
-    expiresAt: new Date(Date.now() + 3_600_000),
-    ...overrides,
-  }
-}
-
-// Runs `run` while `globalThis.fetch` is replaced by `handler`. Used to exercise
-// the provider without any network access; the original fetch is always
-// restored.
-async function withStubbedFetch<T>(
-  handler: (input: string, init: RequestInit | undefined) => Response,
-  run: () => Promise<T>,
-): Promise<T> {
-  const original = globalThis.fetch
-  globalThis.fetch = (async (
-    input: Parameters<typeof fetch>[0],
-    init?: Parameters<typeof fetch>[1],
-  ) => handler(String(input), init)) as typeof fetch
-  try {
-    return await run()
-  } finally {
-    globalThis.fetch = original
-  }
-}
-
-test('Enable Banking reports enabled only when configured', () => {
-  assert.equal(new EnableBankingProvider(enableBankingOptions()).isEnabled(), true)
-  assert.equal(new EnableBankingProvider(enableBankingOptions(), false).isEnabled(), false)
-})
-
-test('Enable Banking refuses provider calls until it is configured', async () => {
-  const provider = new EnableBankingProvider(enableBankingOptions(), false)
-  await assert.rejects(() => provider.connectInstitution(), isProviderError('not_configured'))
-  await assert.rejects(
-    () => provider.fetchAccounts(enableBankingConnection()),
-    isProviderError('not_configured'),
-  )
-})
-
-test('Enable Banking reports an invalid private key as not configured', async () => {
-  // No network is reached: signing fails before the request is sent.
-  const provider = new EnableBankingProvider(
-    enableBankingOptions({ privateKey: 'not a valid PEM key' }),
-  )
-  await assert.rejects(() => provider.connectInstitution(), isProviderError('not_configured'))
-})
-
-test('Enable Banking requires an ASPSP to start an authorization', async () => {
-  const provider = new EnableBankingProvider(enableBankingOptions())
-  await assert.rejects(
-    () =>
-      provider.createConnection({
-        userId: 'user-1',
-        institutionExternalId: null,
-        redirectUri: REDIRECT_URI,
-        state: 'state-1',
-        codeChallenge: null,
-      }),
-    isProviderError('authorization_failed'),
-  )
-})
-
-test('Enable Banking signs each request with a verifiable RS256 JWT', async () => {
-  const provider = new EnableBankingProvider(enableBankingOptions({ applicationId: 'app-abc' }))
-
-  const requests: string[] = []
-  const institutions = await withStubbedFetch(
-    (_input, init) => {
-      const header = new Headers(init?.headers).get('Authorization')
-      if (header) requests.push(header)
-      return new Response(JSON.stringify({ aspsps: [] }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      })
-    },
-    () => provider.connectInstitution(),
-  )
-  assert.deepEqual(institutions, [])
-
-  const authorization = requests[0]
-  assert.ok(authorization)
-  const token = authorization.replace(/^Bearer /, '')
-  const parts = token.split('.')
-  assert.equal(parts.length, 3)
-  const [header, payload, signature] = parts
-  assert.ok(header && payload && signature)
-
-  const valid = createVerify('RSA-SHA256')
-    .update(`${header}.${payload}`)
-    .verify(TEST_PUBLIC_KEY, Buffer.from(signature, 'base64url'))
-  assert.equal(valid, true)
-
-  const decodedHeader = JSON.parse(Buffer.from(header, 'base64url').toString('utf8')) as Record<
-    string,
-    unknown
-  >
-  assert.equal(decodedHeader.alg, 'RS256')
-  assert.equal(decodedHeader.kid, 'app-abc')
-  const decodedPayload = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as Record<
-    string,
-    unknown
-  >
-  assert.equal(decodedPayload.iss, 'enablebanking.com')
-  assert.equal(decodedPayload.aud, 'api.enablebanking.com')
-})
-
-test('Enable Banking normalizes the ASPSP list', async () => {
-  const provider = new EnableBankingProvider(enableBankingOptions())
-  const institutions = await withStubbedFetch(
-    () =>
-      new Response(
-        JSON.stringify({
-          aspsps: [{ name: 'Mock Bank', country: 'DE', logo: 'https://example.test/logo.png' }],
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
-    () => provider.connectInstitution(),
-  )
-  assert.equal(institutions.length, 1)
-  assert.equal(institutions[0]?.externalId, 'Mock Bank')
-  assert.equal(institutions[0]?.country, 'DE')
-  assert.equal(institutions[0]?.logoUrl, 'https://example.test/logo.png')
-})
-
-test('Enable Banking maps an unreachable provider to provider_unavailable', async () => {
-  const provider = new EnableBankingProvider(enableBankingOptions())
-  await assert.rejects(
-    () =>
-      withStubbedFetch(
-        () => {
-          throw new TypeError('network down')
-        },
-        () => provider.connectInstitution(),
-      ),
-    isProviderError('provider_unavailable'),
-  )
-})
-
-// An inactive application is an operator problem, not an expired consent, so
-// the two must not collapse into the same "renew the connection" error.
-test('Enable Banking reports an inactive application as provider_not_active', async () => {
-  const provider = new EnableBankingProvider(enableBankingOptions())
-  await assert.rejects(
-    () =>
-      withStubbedFetch(
-        () =>
-          new Response(JSON.stringify({ code: 403, message: 'Application is not active' }), {
-            status: 403,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        () => provider.connectInstitution(),
-      ),
-    isProviderError('provider_not_active'),
-  )
-})
-
-test('Enable Banking maps a rejected authorization without a reason to authorization_expired', async () => {
-  const provider = new EnableBankingProvider(enableBankingOptions())
-  await assert.rejects(
-    () =>
-      withStubbedFetch(
-        () => new Response('', { status: 401 }),
-        () => provider.connectInstitution(),
-      ),
-    isProviderError('authorization_expired'),
-  )
-})
-
-test('Enable Banking getConnectionStatus reflects session expiry', async () => {
-  const provider = new EnableBankingProvider(enableBankingOptions())
-  assert.equal(await provider.getConnectionStatus(enableBankingConnection()), 'connected')
-  assert.equal(
-    await provider.getConnectionStatus(
-      enableBankingConnection({ expiresAt: new Date(Date.now() - 60_000) }),
-    ),
-    'expired',
-  )
-})
-
-test('Enable Banking refreshConnection reuses a valid session and rejects an expired one', async () => {
-  const provider = new EnableBankingProvider(enableBankingOptions())
-  const valid = await provider.refreshConnection(enableBankingConnection())
-  assert.equal(valid.externalConnectionId, 'session-1')
-  await assert.rejects(
-    () => provider.refreshConnection(enableBankingConnection({ expiresAt: new Date(Date.now() - 60_000) })),
-    isProviderError('authorization_expired'),
-  )
-  await assert.rejects(
-    () => provider.refreshConnection(enableBankingConnection({ expiresAt: null })),
-    isProviderError('authorization_expired'),
-  )
-})
-
-test('Enable Banking revokeConnection is best effort when the provider is unreachable', async () => {
-  const provider = new EnableBankingProvider(enableBankingOptions(), false)
-  await assert.doesNotReject(() => provider.revokeConnection(enableBankingConnection()))
-})
-
 // --- provider error mapping -------------------------------------------------
 
 test('mapProviderError maps provider failures to API errors', () => {
   assert.equal(mapProviderError(new BankProviderError('rate_limited', 'x')).statusCode, 429)
   assert.equal(mapProviderError(new BankProviderError('authorization_expired', 'x')).statusCode, 409)
   assert.equal(mapProviderError(new BankProviderError('authorization_failed', 'x')).statusCode, 400)
-  assert.equal(mapProviderError(new BankProviderError('provider_not_active', 'x')).statusCode, 503)
   assert.equal(mapProviderError(new BankProviderError('not_configured', 'x')).statusCode, 503)
   assert.equal(mapProviderError(new BankProviderError('provider_unavailable', 'x')).statusCode, 502)
   assert.equal(mapProviderError(new BankProviderError('sync_failed', 'x')).statusCode, 502)
@@ -597,7 +368,7 @@ test('mapProviderError passes an AppError through unchanged', () => {
 // mapped API error instead of an unhandled 500.
 test('listBankInstitutions maps a provider failure instead of leaking it', async () => {
   const provider = {
-    id: 'enablebanking',
+    id: 'tink',
     isEnabled: () => true,
     connectInstitution: async () => {
       throw new BankProviderError('authorization_expired', 'x')
@@ -630,21 +401,11 @@ const TINK_ENV = {
   TINK_CLIENT_SECRET: 'secret',
 }
 
-const ENABLE_BANKING_ENV = {
-  ...BASE_ENV,
-  OPEN_BANKING_PROVIDER: 'enablebanking',
-  ENABLE_BANKING_APPLICATION_ID: 'app-id',
-  // The literal `\n` escapes an environment variable can carry are normalized
-  // into real newlines by the configuration loader.
-  ENABLE_BANKING_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nMII-test\\n-----END PRIVATE KEY-----',
-}
-
 test('open banking defaults to the local mock provider', () => {
   const config = loadConfig({ ...BASE_ENV })
   assert.equal(config.openBanking.provider, 'mock')
   assert.equal(config.openBanking.mode, 'mock')
   assert.equal(config.openBanking.tink, null)
-  assert.equal(config.openBanking.enablebanking, null)
   assert.ok(config.openBanking.redirectUri.endsWith('/banking/callback'))
 })
 
@@ -661,25 +422,6 @@ test('open banking configures Tink with market and locale defaults', () => {
   assert.equal(config.openBanking.mode, 'sandbox')
   assert.equal(config.openBanking.tink?.market, 'DE')
   assert.equal(config.openBanking.tink?.locale, 'de_DE')
-})
-
-test('open banking requires credentials for Enable Banking', () => {
-  assert.throws(
-    () => loadConfig({ ...BASE_ENV, OPEN_BANKING_PROVIDER: 'enablebanking' }),
-    /ENABLE_BANKING_APPLICATION_ID and ENABLE_BANKING_PRIVATE_KEY are required/,
-  )
-})
-
-test('open banking configures Enable Banking with defaults and a normalized key', () => {
-  const config = loadConfig({ ...ENABLE_BANKING_ENV })
-  assert.equal(config.openBanking.provider, 'enablebanking')
-  assert.equal(config.openBanking.mode, 'sandbox')
-  assert.equal(config.openBanking.enablebanking?.applicationId, 'app-id')
-  assert.equal(config.openBanking.enablebanking?.country, 'DE')
-  assert.equal(config.openBanking.enablebanking?.baseUrl, 'https://api.enablebanking.com')
-  // The literal `\n` in the environment value is turned into a real newline.
-  assert.ok(config.openBanking.enablebanking?.privateKey.includes('\n'))
-  assert.equal(config.openBanking.tink, null)
 })
 
 test('open banking rejects unknown provider and mode values', () => {
@@ -717,9 +459,4 @@ test('createBankProvider selects the provider from the configuration', () => {
   const tink = createBankProvider(tinkConfig)
   assert.equal(tink.id, 'tink')
   assert.equal(tink.isEnabled(), true)
-
-  const enableBankingConfig = loadConfig({ ...ENABLE_BANKING_ENV })
-  const enableBanking = createBankProvider(enableBankingConfig)
-  assert.equal(enableBanking.id, 'enablebanking')
-  assert.equal(enableBanking.isEnabled(), true)
 })
