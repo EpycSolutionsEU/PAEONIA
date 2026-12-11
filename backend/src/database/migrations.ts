@@ -482,4 +482,47 @@ export const migrations: Migration[] = [
       CREATE INDEX bank_auth_requests_expires_at_idx ON bank_auth_requests (expires_at);
     `,
   },
+  {
+    id: 7,
+    name: 'create_agent_conversations',
+    sql: `
+      -- Conversations of the PAEONIA Financial Agent. They are kept strictly
+      -- separate from financial data (see agents/PRIVACY.md): nothing here
+      -- references an account or a booking, and deleting the account removes
+      -- the conversations with it.
+      CREATE TABLE agent_conversations (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        title TEXT,
+        archived BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+
+      CREATE INDEX agent_conversations_user_id_idx ON agent_conversations (user_id);
+
+      -- One message of a conversation. The payload column carries the
+      -- controlled, structured part of an assistant answer (metrics, a table,
+      -- chart data); it is never arbitrary markup. A message may be incomplete
+      -- when a model is missing or a request was aborted.
+      CREATE TABLE agent_messages (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        conversation_id UUID NOT NULL
+          REFERENCES agent_conversations(id) ON DELETE CASCADE,
+        role TEXT NOT NULL,
+        content TEXT NOT NULL,
+        payload JSONB,
+        model TEXT,
+        status TEXT NOT NULL DEFAULT 'complete',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        CONSTRAINT agent_messages_role_check
+          CHECK (role IN ('user', 'assistant', 'system')),
+        CONSTRAINT agent_messages_status_check
+          CHECK (status IN ('complete', 'error', 'aborted', 'pending'))
+      );
+
+      CREATE INDEX agent_messages_conversation_id_idx
+        ON agent_messages (conversation_id);
+    `,
+  },
 ]
