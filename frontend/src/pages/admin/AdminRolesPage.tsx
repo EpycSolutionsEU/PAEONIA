@@ -8,6 +8,7 @@ import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, getErrorMessage } from '../../lib/api'
 import type { AdminPermission, AdminRole, CreateRoleInput, UpdateRoleInput } from '../../lib/api'
+import { PanelMessage, PanelSkeleton } from '../../components/dashboard/Panel'
 
 interface RoleForm {
   key: string
@@ -126,9 +127,13 @@ export function AdminRolesPage() {
     <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
       <section>
         {loading ? (
-          <p className="text-muted">{t('admin.roles.loading')}</p>
+          <div className="card p-6">
+            <PanelSkeleton rows={3} />
+          </div>
         ) : roles.length === 0 ? (
-          <p className="text-muted">{t('admin.roles.empty')}</p>
+          <div className="card p-6">
+            <PanelMessage title={t('admin.roles.empty')} />
+          </div>
         ) : (
           <div className="space-y-4">
             {roles.map((role) => (

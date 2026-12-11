@@ -14,6 +14,7 @@ import type {
   UpdateProviderInput,
 } from '../../lib/api'
 import { Select } from '../../components/ui/Select'
+import { PanelMessage, PanelSkeleton } from '../../components/dashboard/Panel'
 
 interface ProviderForm {
   kind: ProviderKind
@@ -340,9 +341,13 @@ export function AdminProvidersPage() {
       </form>
 
       {loading ? (
-        <p className="text-muted">{t('admin.providers.loading')}</p>
+        <div className="card p-6">
+          <PanelSkeleton rows={4} />
+        </div>
       ) : providers.length === 0 ? (
-        <p className="text-muted">{t('admin.providers.empty')}</p>
+        <div className="card p-6">
+          <PanelMessage title={t('admin.providers.empty')} />
+        </div>
       ) : (
         <div className="card overflow-x-auto">
           <table className="w-full text-left text-sm">

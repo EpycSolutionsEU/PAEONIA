@@ -33,7 +33,6 @@ export default {
     add: 'Add provider',
     save: 'Save changes',
     cancel: 'Cancel',
-    loading: 'Loading providers…',
     empty: 'No sign-in providers configured yet.',
     table: {
       name: 'Name',
@@ -52,7 +51,6 @@ export default {
     confirmDelete: 'Delete the provider "{{name}}"?',
   },
   roles: {
-    loading: 'Loading roles…',
     empty: 'No roles defined yet.',
     system: 'System',
     noPermissions: 'No permissions',
@@ -76,7 +74,6 @@ export default {
     searchPlaceholder: 'Search by email or name',
     searchAriaLabel: 'Search users',
     search: 'Search',
-    loading: 'Loading users…',
     empty: 'No users found.',
     noDisplayName: 'No display name',
     emailVerified: 'Email verified',

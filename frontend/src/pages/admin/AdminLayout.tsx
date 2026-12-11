@@ -23,8 +23,10 @@ export function AdminLayout() {
   return (
     <div>
       <header className="mb-6">
-        <h1 className="text-2xl font-semibold text-foreground">{t('admin.layout.title')}</h1>
-        <p className="mt-1 text-sm text-muted">{t('admin.layout.subtitle')}</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          {t('admin.layout.title')}
+        </h1>
+        <p className="mt-1.5 text-sm text-muted">{t('admin.layout.subtitle')}</p>
       </header>
       <nav
         className="mb-6 flex flex-wrap gap-2 border-b border-border"

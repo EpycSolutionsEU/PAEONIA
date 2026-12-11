@@ -33,7 +33,6 @@ export default {
     add: 'Anbieter hinzufügen',
     save: 'Änderungen speichern',
     cancel: 'Abbrechen',
-    loading: 'Anbieter werden geladen…',
     empty: 'Noch keine Anmeldeanbieter konfiguriert.',
     table: {
       name: 'Name',
@@ -52,7 +51,6 @@ export default {
     confirmDelete: 'Anbieter „{{name}}" löschen?',
   },
   roles: {
-    loading: 'Rollen werden geladen…',
     empty: 'Noch keine Rollen definiert.',
     system: 'System',
     noPermissions: 'Keine Berechtigungen',
@@ -76,7 +74,6 @@ export default {
     searchPlaceholder: 'Nach E-Mail oder Name suchen',
     searchAriaLabel: 'Benutzer suchen',
     search: 'Suchen',
-    loading: 'Benutzer werden geladen…',
     empty: 'Keine Benutzer gefunden.',
     noDisplayName: 'Kein Anzeigename',
     emailVerified: 'E-Mail bestätigt',

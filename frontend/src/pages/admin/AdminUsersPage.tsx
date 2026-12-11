@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { api, getErrorMessage } from '../../lib/api'
 import type { AdminRole, AdminUser } from '../../lib/api'
 import { Select } from '../../components/ui/Select'
+import { PanelMessage, PanelSkeleton } from '../../components/dashboard/Panel'
 
 export function AdminUsersPage() {
   const { t } = useTranslation()
@@ -110,9 +111,13 @@ export function AdminUsersPage() {
       )}
 
       {loading ? (
-        <p className="text-muted">{t('admin.users.loading')}</p>
+        <div className="card p-6">
+          <PanelSkeleton rows={3} />
+        </div>
       ) : users.length === 0 ? (
-        <p className="text-muted">{t('admin.users.empty')}</p>
+        <div className="card p-6">
+          <PanelMessage title={t('admin.users.empty')} />
+        </div>
       ) : (
         <div className="space-y-4">
           {users.map((user) => (
