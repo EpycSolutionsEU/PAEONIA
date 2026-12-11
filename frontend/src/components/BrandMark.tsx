@@ -1,8 +1,11 @@
 // The PAEONIA brand lockup: the faceted peony mark next to the wordmark.
 //
-// It is shared by the authentication layout and the application shell so the
+// It is shared by the authentication layout and the application sidebar so the
 // brand reads identically in both places. The mark and the wordmark also work
 // independently; see the ready-made assets under `public/` for standalone use.
+// The wordmark follows `currentColor`, so the caller decides the colour — the
+// sidebar sets its own on dark violet, the authentication layout uses the
+// themed foreground.
 import { PaeoniaSymbol } from './brand/PaeoniaSymbol'
 import { PaeoniaWordmark } from './brand/PaeoniaWordmark'
 
@@ -18,7 +21,7 @@ export function BrandMark({ size = 'sm', className }: BrandMarkProps) {
 
   return (
     <span
-      className={['flex items-center gap-2.5 text-foreground', className ?? '']
+      className={['flex items-center gap-2.5', className ?? '']
         .filter((value) => value.length > 0)
         .join(' ')}
     >

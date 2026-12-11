@@ -22,6 +22,7 @@ import { InsightsPage } from './pages/InsightsPage'
 import { LoginPage } from './pages/LoginPage'
 import { MfaChallengePage } from './pages/MfaChallengePage'
 import { OauthCallbackPage } from './pages/OauthCallbackPage'
+import { PlannedPage } from './pages/PlannedPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { SecurityPage } from './pages/SecurityPage'
@@ -53,15 +54,39 @@ export default function App() {
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
+          {/* Overview */}
+          <Route path="overview" element={<PlannedPage />} />
+          {/* Finances */}
           <Route path="accounts" element={<AccountsPage />} />
           <Route path="accounts/:id" element={<AccountDetailPage />} />
           <Route path="transactions" element={<TransactionsPage />} />
+          <Route path="transfers" element={<PlannedPage />} />
+          <Route path="recurring" element={<PlannedPage />} />
+          <Route path="contracts" element={<PlannedPage />} />
+          {/* Analytics */}
           <Route path="insights" element={<InsightsPage />} />
+          <Route path="analytics/cashflow" element={<PlannedPage />} />
+          <Route path="analytics/categories" element={<PlannedPage />} />
+          <Route path="analytics/development" element={<PlannedPage />} />
+          <Route path="analytics/reports" element={<PlannedPage />} />
+          {/* Intelligence */}
           <Route path="agent" element={<AgentPage />} />
-          <Route path="cloud" element={<CloudPage />} />
+          <Route path="intelligence/insights" element={<PlannedPage />} />
+          <Route path="intelligence/analysis" element={<PlannedPage />} />
+          <Route path="intelligence/data-quality" element={<PlannedPage />} />
+          {/* Import & data */}
           <Route path="import" element={<ImportPage />} />
+          <Route path="import/history" element={<PlannedPage />} />
+          <Route path="data" element={<PlannedPage />} />
+          {/* Cloud */}
+          <Route path="cloud" element={<CloudPage />} />
+          <Route path="cloud/sync" element={<PlannedPage />} />
+          <Route path="cloud/services" element={<PlannedPage />} />
+          {/* Account */}
           <Route path="account" element={<AccountPage />} />
+          <Route path="settings" element={<PlannedPage />} />
           <Route path="security" element={<SecurityPage />} />
+          <Route path="notifications" element={<PlannedPage />} />
         </Route>
       </Route>
       <Route element={<RequireAdmin />}>

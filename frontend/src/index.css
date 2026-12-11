@@ -99,6 +99,26 @@
 }
 
 @theme inline {
+  /* Typography. Inter carries the whole interface; JetBrains Mono is reserved
+     for figures — amounts, balances and technical metrics — where a fixed
+     digit width keeps columns aligned and reads as financial data. */
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas,
+    'Liberation Mono', monospace;
+
+  /* Sidebar. The navigation is deliberately dark violet in both themes: it is
+     the application's anchor and keeps the brand identity instead of following
+     the surface theme. These values are fixed, like the brand colours. */
+  --color-sidebar: #170029;
+  --color-sidebar-raised: #250f3f;
+  --color-sidebar-border: #35155c;
+  --color-sidebar-foreground: #efe9f9;
+  --color-sidebar-muted: #b09bd3;
+  --color-sidebar-subtle: #8b76b3;
+  --color-sidebar-active: #7b2cbf;
+  --color-sidebar-active-foreground: #f5ecff;
+
   /* Brand colours (fixed) */
   --color-primary: #9d4edd;
   --color-primary-hover: #b565f5;
@@ -163,8 +183,7 @@
 
   body {
     margin: 0;
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-      "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--font-sans);
     background-color: var(--bg);
     color: var(--fg);
     -webkit-font-smoothing: antialiased;
@@ -249,8 +268,10 @@
     @apply p-5;
   }
 
-  /* Financial figures only line up when every digit has the same width. */
+  /* Financial figures. Every digit has the same width, and the monospace face
+     keeps amounts, balances and technical metrics visually distinct from prose. */
   .tabular {
+    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
 
@@ -388,32 +409,47 @@
     @apply bg-primary text-white hover:bg-primary-hover hover:text-white;
   }
 
-  /* Floating navigation dock.
-     The dock sits horizontally centred above the bottom edge and stays put
-     while the content scrolls. The wrapper spans the viewport only to centre
-     the bar, so it stays click-through outside its own surface. */
-  .dock {
-    @apply pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4;
-    padding-bottom: calc(env(safe-area-inset-bottom) + 1rem);
+  /* Application sidebar. A row renders identically in the expanded sidebar and
+     in the collapsed icon rail — the only difference is whether the label is
+     shown — so the two states never drift apart. */
+  .sidebar-link {
+    @apply relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-muted transition-colors;
+    @apply hover:bg-sidebar-raised hover:text-sidebar-foreground;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/70;
   }
 
-  .dock-inner {
-    @apply pointer-events-auto flex w-full max-w-2xl items-stretch gap-1 rounded-2xl border border-border bg-surface p-1.5 shadow-dock;
+  .sidebar-link-active {
+    @apply bg-sidebar-active text-sidebar-active-foreground hover:bg-sidebar-active hover:text-sidebar-active-foreground;
   }
 
-  .dock-item {
-    @apply flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-[0.6875rem] font-medium text-muted transition duration-150;
-    @apply hover:bg-surface-elevated hover:text-foreground;
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
-    @apply active:scale-[0.97];
+  .sidebar-link-collapsed {
+    @apply justify-center px-0;
   }
 
-  .dock-item-active {
-    @apply bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary;
+  .sidebar-group-label {
+    @apply px-3 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-sidebar-subtle;
   }
+}
 
-  .dock-label {
-    @apply max-w-full truncate leading-none sm:text-xs;
+/*
+ * Enter animations for the mobile navigation drawer. They are only referenced
+ * behind `motion-safe:`, so a user who prefers reduced motion never sees them.
+ */
+@keyframes paeonia-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes paeonia-slide-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
   }
 }
 

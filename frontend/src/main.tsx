@@ -4,6 +4,10 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { SessionProvider } from './session/SessionContext'
 import { applyTheme, getTheme } from './lib/theme'
+// Self-hosted typefaces (no external requests): Inter for the interface and
+// JetBrains Mono for financial figures.
+import '@fontsource-variable/inter'
+import '@fontsource-variable/jetbrains-mono'
 import './i18n'
 import './index.css'
 
