@@ -20,7 +20,7 @@ export function PlannedPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <div className="card p-6 sm:p-8">
-        <span className="badge bg-surface-muted text-muted">{t('app.shell.planned')}</span>
+        <span className="badge badge-neutral">{t('app.shell.planned')}</span>
         <h1 className="mt-4 text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
         <p className="mt-2 text-sm text-muted">{t('app.plannedPage.body')}</p>
         <Link to="/" className="btn btn-secondary btn-sm mt-6">

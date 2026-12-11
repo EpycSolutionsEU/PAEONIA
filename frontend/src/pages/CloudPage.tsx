@@ -54,7 +54,7 @@ export function CloudPage() {
           <Panel
             title={t('app.cloud.status.title')}
             action={
-              <span className={`badge ${available ? 'badge-success' : 'bg-warning/15 text-warning'}`}>
+              <span className={`badge ${available ? 'badge-success' : 'badge-warning'}`}>
                 {available ? t('app.cloud.status.available') : t('app.cloud.status.unavailable')}
               </span>
             }

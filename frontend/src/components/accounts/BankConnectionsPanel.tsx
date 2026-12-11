@@ -215,7 +215,7 @@ function StatusBadge({ status }: { status: ConnectionStatus }) {
     status === 'connected'
       ? 'badge-success'
       : status === 'expired' || status === 'error'
-        ? 'bg-danger/15 text-danger'
+        ? 'badge-danger'
         : 'badge-neutral'
   return <span className={`badge ${classes}`}>{t(`profile.accounts.connection.status.${status}`)}</span>
 }

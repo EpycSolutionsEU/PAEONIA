@@ -57,7 +57,7 @@ export function EmailSection() {
         {user?.emailVerified ? (
           <span className="badge badge-success">{t('security.email.verified')}</span>
         ) : (
-          <span className="badge bg-warning/15 text-warning">
+          <span className="badge badge-warning">
             {t('security.email.unverified')}
           </span>
         )}

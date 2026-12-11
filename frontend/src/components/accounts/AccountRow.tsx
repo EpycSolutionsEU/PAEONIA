@@ -387,7 +387,7 @@ function ConnectionBadge({ status }: { status: NonNullable<Account['connectionSt
       ? 'badge-success'
       : status === 'pending'
         ? 'badge-neutral'
-        : 'bg-danger/15 text-danger'
+        : 'badge-danger'
   return <span className={`badge ${classes}`}>{t(`profile.accounts.connection.status.${status}`)}</span>
 }
 
