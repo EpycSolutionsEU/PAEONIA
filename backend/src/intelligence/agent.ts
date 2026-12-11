@@ -7,14 +7,16 @@
 // reaches the database, so the agent is read-only by construction and can never
 // invent a figure it was not given by a tool.
 //
-// No model is bundled yet. The reasoning engine is the single seam where one is
-// plugged in; until then the default engine reports the model as unavailable
-// instead of faking an answer (see agents/DEVELOPMENT.md, "no simulated
-// success").
+// No language model is bundled yet. The reasoning engine is the single seam
+// where one is plugged in; until then the default engine is the deterministic
+// rule-based engine, which answers only the questions it can answer from the
+// tool output and never fakes a figure (see agents/DEVELOPMENT.md, "no
+// simulated success").
 import type { Db } from '../common/db.js'
 import type { AgentAnswer } from './answers.js'
 import type { ContextSection, FinancialContext } from './context.js'
 import { ContextEngine } from './context.js'
+import { DeterministicReasoningEngine } from './deterministic-engine.js'
 import { createFinancialToolRegistry } from './financial-tools.js'
 import type { PublicAgentMessage } from './conversations.js'
 import { ToolRegistry, type ToolContext, type ToolDescriptor } from './tools.js'
@@ -22,6 +24,17 @@ import { ToolRegistry, type ToolContext, type ToolDescriptor } from './tools.js'
 // How many reasoning steps a single request may take before the runtime stops.
 // This bounds a model that keeps calling tools, so a request can never loop.
 export const MAX_REASONING_STEPS = 4
+
+// The interface languages an answer can be written in. The agent answers in the
+// language the caller is using; unknown values fall back to English, matching
+// the interface's own fallback.
+export type AgentLocale = 'de' | 'en'
+
+export const DEFAULT_AGENT_LOCALE: AgentLocale = 'en'
+
+export function resolveAgentLocale(value: unknown): AgentLocale {
+  return value === 'de' || value === 'en' ? value : DEFAULT_AGENT_LOCALE
+}
 
 // The sections built before the model is asked anything: who the user is and how
 // their money moved. Anything deeper is fetched on demand through a tool.
@@ -67,6 +80,8 @@ export interface AgentTurnRequest {
   tools: ToolDescriptor[]
   // Results of the tool calls of the previous steps.
   toolResults: AgentToolResult[]
+  // The language the answer is written in.
+  locale: AgentLocale
 }
 
 export interface AgentTurn {
@@ -106,6 +121,8 @@ export interface AgentRunInput {
   history?: PublicAgentMessage[]
   months?: number
   sections?: readonly ContextSection[]
+  // The language the answer is written in. Defaults to English.
+  locale?: AgentLocale
 }
 
 export interface AgentRunResult {
@@ -140,7 +157,7 @@ export class AgentRuntime {
     this.registry = options.registry ?? createFinancialToolRegistry()
     this.today = options.today ?? (() => new Date())
     this.context = options.context ?? new ContextEngine(this.registry, this.today)
-    this.reasoning = options.reasoning ?? new UnavailableReasoningEngine()
+    this.reasoning = options.reasoning ?? new DeterministicReasoningEngine()
   }
 
   status(): AgentStatus {
@@ -178,11 +195,19 @@ export class AgentRuntime {
     const toolContext: ToolContext = { db, userId, today: this.today() }
     const tools = this.registry.list()
     const history = input.history ?? []
+    const locale = input.locale ?? DEFAULT_AGENT_LOCALE
     const sources = new Set<string>(context.sources)
     const toolResults: AgentToolResult[] = []
 
     for (let step = 0; step < MAX_REASONING_STEPS; step += 1) {
-      const turn = await this.reasoning.respond({ message, history, context, tools, toolResults })
+      const turn = await this.reasoning.respond({
+        message,
+        history,
+        context,
+        tools,
+        toolResults,
+        locale,
+      })
       if (turn.answer) {
         return {
           status: 'complete',

@@ -9,7 +9,7 @@ import type { AppContext } from '../types.js'
 import { sendOk } from '../common/http.js'
 import { asRecord, readBoolean, readString } from '../common/validate.js'
 import { requireUser } from '../auth/guard.js'
-import { AgentRuntime } from './agent.js'
+import { AgentRuntime, resolveAgentLocale } from './agent.js'
 import {
   appendMessage,
   createConversation,
@@ -95,12 +95,13 @@ export function registerIntelligenceRoutes(
     const { id } = request.params as { id: string }
     const body = asRecord(request.body)
     const content = readString(body, 'content', { min: 1, max: MAX_MESSAGE_LENGTH })
+    const locale = resolveAgentLocale(readString(body, 'locale', { optional: true, max: 8 }))
     await requireConversation(db, user.id, id)
 
     const message = await appendMessage(db, user.id, id, { role: 'user', content })
     const history = await listMessages(db, user.id, id)
 
-    const result = await runtime.run(db, user.id, { message: content, history })
+    const result = await runtime.run(db, user.id, { message: content, history, locale })
 
     const assistantMessage = await appendMessage(db, user.id, id, {
       role: 'assistant',

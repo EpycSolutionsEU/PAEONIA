@@ -11,10 +11,12 @@ import type { AgentAnswer } from '../src/intelligence/answers.js'
 import {
   AgentRuntime,
   MAX_REASONING_STEPS,
+  UnavailableReasoningEngine,
   type AgentReasoningEngine,
   type AgentTurn,
 } from '../src/intelligence/agent.js'
 import { ContextEngine } from '../src/intelligence/context.js'
+import { DeterministicReasoningEngine, RULES_MODEL } from '../src/intelligence/deterministic-engine.js'
 import {
   appendMessage,
   createConversation,
@@ -111,6 +113,65 @@ function fakeRegistry(): ToolRegistry {
   ])
 }
 
+// The canned figures the deterministic engine tests answer from. Nothing here
+// is invented at answer time: every value is placed in a fake tool output.
+const BALANCES = [
+  { id: 'acc-1', name: 'Girokonto', currency: 'EUR', balance: '1234.56' },
+  { id: 'acc-2', name: 'Kreditkarte', currency: 'EUR', balance: '-234.56' },
+]
+
+const RECENT_TRANSACTION = {
+  id: 'tx-1',
+  accountId: 'acc-1',
+  bookedAt: '2026-12-01',
+  amount: '-12.50',
+  currency: 'EUR',
+  description: 'Kaffee',
+  counterparty: 'Café Sonne',
+  category: 'Freizeit',
+  source: 'manual',
+}
+
+const CASHFLOW = {
+  period: PERIOD,
+  currency: 'EUR',
+  totalIncome: '6000.00',
+  totalExpenses: '3000.00',
+  net: '3000.00',
+  monthly: [
+    { month: '2026-11', income: '3000.00', expenses: '1500.00', net: '1500.00' },
+    { month: '2026-12', income: '3000.00', expenses: '1500.00', net: '1500.00' },
+  ],
+}
+
+// A registry with realistic fake data, used to drive the deterministic engine
+// end to end without a database.
+function financialRegistry(): ToolRegistry {
+  return new ToolRegistry([
+    fakeTool('getAccounts', { accounts: [] }),
+    fakeTool('getAccountBalances', { accounts: BALANCES }),
+    fakeTool('getRecentTransactions', { transactions: [RECENT_TRANSACTION], total: 5 }),
+    fakeTool('getCashflow', CASHFLOW),
+    fakeTool('searchTransactions', { transactions: [RECENT_TRANSACTION], total: 1 }),
+    fakeTool('getCategoryBreakdown', {
+      period: PERIOD,
+      currency: 'EUR',
+      categories: [
+        { category: 'Miete', total: '1200.00', count: 6 },
+        { category: 'Freizeit', total: '300.00', count: 12 },
+      ],
+    }),
+    fakeTool('getBalanceHistory', {
+      period: PERIOD,
+      currency: 'EUR',
+      points: [
+        { month: '2026-11', balance: '1000.00' },
+        { month: '2026-12', balance: '1234.56' },
+      ],
+    }),
+  ])
+}
+
 function runtimeWith(engine: AgentReasoningEngine, registry = fakeRegistry()): AgentRuntime {
   return new AgentRuntime({
     registry,
@@ -138,8 +199,8 @@ class StubReasoningEngine implements AgentReasoningEngine {
 
 // --- runtime -----------------------------------------------------------------
 
-test('the runtime reports the model as unavailable until one is installed', async () => {
-  const runtime = new AgentRuntime()
+test('the runtime reports the model as unavailable when the engine is unavailable', async () => {
+  const runtime = new AgentRuntime({ reasoning: new UnavailableReasoningEngine() })
   assert.deepEqual(runtime.status(), { available: false, model: null, toolCount: 12 })
 
   const result = await runtime.run({} as Db, 'user-1', { message: 'Wie viel habe ich ausgegeben?' })
@@ -202,6 +263,94 @@ test('the runtime bounds the number of reasoning steps', async () => {
   const result = await runtime.run({} as Db, 'user-1', { message: 'Loop' })
   assert.equal(result.status, 'error')
   assert.equal(calls, MAX_REASONING_STEPS)
+})
+
+// --- deterministic engine ----------------------------------------------------
+
+test('the deterministic engine advertises itself as available', () => {
+  const engine = new DeterministicReasoningEngine()
+  assert.deepEqual(engine.availability(), { available: true, model: RULES_MODEL })
+})
+
+test('the deterministic engine answers a balance question from the context', async () => {
+  const runtime = runtimeWith(new DeterministicReasoningEngine(), financialRegistry())
+  const result = await runtime.run({} as Db, 'user-1', {
+    message: 'Wie ist mein Kontostand?',
+    locale: 'de',
+  })
+  assert.equal(result.status, 'complete')
+  assert.equal(result.model, RULES_MODEL)
+  assert.match(result.answer.text, /Gesamtsaldo/)
+  const metric = result.answer.metrics?.find((entry) => entry.unit === 'EUR')
+  assert.equal(metric?.value, '1.000,00')
+  assert.ok(result.sources.includes('getAccountBalances'))
+})
+
+test('the deterministic engine re-runs the cash flow tool for an explicit period', async () => {
+  const runtime = runtimeWith(new DeterministicReasoningEngine(), financialRegistry())
+  const result = await runtime.run({} as Db, 'user-1', {
+    message: 'Wie viel habe ich in den letzten 3 Monaten ausgegeben?',
+    locale: 'de',
+  })
+  assert.equal(result.status, 'complete')
+  assert.match(result.answer.text, /ausgegeben/)
+  assert.ok(result.sources.includes('getCashflow'))
+  assert.equal(result.answer.chart?.type, 'bar')
+})
+
+test('the deterministic engine fetches the category breakdown on demand', async () => {
+  const runtime = runtimeWith(new DeterministicReasoningEngine(), financialRegistry())
+  const result = await runtime.run({} as Db, 'user-1', {
+    message: 'Wofür gebe ich am meisten aus?',
+    locale: 'de',
+  })
+  assert.equal(result.status, 'complete')
+  assert.ok(result.sources.includes('getCategoryBreakdown'))
+  assert.match(result.answer.text, /Miete/)
+  assert.equal(result.answer.table?.rows.length, 2)
+})
+
+test('the deterministic engine searches transactions on demand', async () => {
+  const runtime = runtimeWith(new DeterministicReasoningEngine(), financialRegistry())
+  const result = await runtime.run({} as Db, 'user-1', {
+    message: 'Suche nach Kaffee',
+    locale: 'de',
+  })
+  assert.equal(result.status, 'complete')
+  assert.ok(result.sources.includes('searchTransactions'))
+  assert.match(result.answer.text, /Kaffee/)
+})
+
+test('the deterministic engine lists the recent transactions from the context', async () => {
+  const runtime = runtimeWith(new DeterministicReasoningEngine(), financialRegistry())
+  const result = await runtime.run({} as Db, 'user-1', {
+    message: 'Zeige mir meine letzten Buchungen',
+    locale: 'de',
+  })
+  assert.equal(result.status, 'complete')
+  assert.equal(result.answer.table?.rows.length, 1)
+  assert.match(result.answer.text, /Buchungen/)
+})
+
+test('the deterministic engine answers in the requested language', async () => {
+  const runtime = runtimeWith(new DeterministicReasoningEngine(), financialRegistry())
+  const result = await runtime.run({} as Db, 'user-1', {
+    message: 'What is my balance?',
+    locale: 'en',
+  })
+  assert.equal(result.status, 'complete')
+  assert.match(result.answer.text, /total balance/)
+})
+
+test('the deterministic engine falls back to its capabilities for an unknown question', async () => {
+  const runtime = runtimeWith(new DeterministicReasoningEngine(), financialRegistry())
+  const result = await runtime.run({} as Db, 'user-1', {
+    message: 'Erzähl mir einen Witz',
+    locale: 'de',
+  })
+  assert.equal(result.status, 'complete')
+  assert.match(result.answer.text, /Financial Agent/)
+  assert.equal(result.answer.table, undefined)
 })
 
 // --- conversations -----------------------------------------------------------
