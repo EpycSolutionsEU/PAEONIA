@@ -15,8 +15,12 @@ export type AgentMessageStatus = 'complete' | 'error' | 'aborted' | 'pending'
 export const AGENT_ROLES: readonly AgentRole[] = ['user', 'assistant', 'system']
 
 // The structured part of an assistant answer that is stored alongside the
-// message text. It is the same controlled shape the runtime produces.
-export type AgentMessagePayload = Omit<AgentAnswer, 'text'>
+// message text. It is the same controlled shape the runtime produces, plus the
+// list of read-only tools that produced the answer, so the data provenance
+// survives a reload and is shown next to the answer.
+export interface AgentMessagePayload extends Omit<AgentAnswer, 'text'> {
+  sources?: string[]
+}
 
 export interface PublicAgentMessage {
   id: string

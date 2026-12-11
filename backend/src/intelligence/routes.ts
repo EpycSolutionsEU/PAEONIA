@@ -109,6 +109,7 @@ export function registerIntelligenceRoutes(
         metrics: result.answer.metrics,
         table: result.answer.table,
         chart: result.answer.chart,
+        sources: result.sources,
       },
       model: result.model,
       status: result.status === 'complete' ? 'complete' : 'error',
