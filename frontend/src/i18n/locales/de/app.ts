@@ -461,6 +461,131 @@ export default {
       countValue_other: '{{count}} Zahlungen',
     },
   },
+  // Der Intelligence-Bereich: deterministische Erkenntnisse, der Perioden-
+  // vergleich und die Datenqualität — alles aus den echten Daten gezählt.
+  intelligence: {
+    uncategorized: 'Ohne Kategorie',
+    insights: {
+      title: 'Erkenntnisse',
+      subtitle:
+        'Was die erfassten Zahlen des Zeitraums aussagen — rein aus deinen Daten abgeleitet.',
+      listTitle: 'Erkenntnisse',
+      listDescription: 'Jede Feststellung stützt sich auf eine Zahl, die tatsächlich vorliegt.',
+      error: 'Die Erkenntnisse konnten nicht geladen werden.',
+      emptyTitle: 'Noch keine Erkenntnisse',
+      emptyHint:
+        'Sobald in diesem Zeitraum Buchungen vorhanden sind, erscheinen hier die Feststellungen.',
+      codes: {
+        netCashflow: {
+          title: 'Netto-Cashflow',
+          body: 'Im Zeitraum bleiben {{net}} übrig, nachdem alle Ausgaben von den Einnahmen abgezogen wurden.',
+        },
+        expensesChange: {
+          title: 'Ausgaben im Vergleich',
+          body: 'Die Ausgaben liegen bei {{current}} — {{change}} gegenüber {{previous}} im vorangegangenen Zeitraum.',
+        },
+        incomeChange: {
+          title: 'Einnahmen im Vergleich',
+          body: 'Die Einnahmen liegen bei {{current}} — {{change}} gegenüber {{previous}} im vorangegangenen Zeitraum.',
+        },
+        savingsRate: {
+          title: 'Sparquote',
+          body: 'Von {{income}} Einnahmen bleiben {{net}} übrig, eine Sparquote von {{rate}}.',
+        },
+        topCategory: {
+          title: 'Größte Ausgabenkategorie',
+          body: '{{category}} führt mit {{total}} und damit {{share}} der Ausgaben.',
+        },
+        recurringBurden: {
+          title: 'Wiederkehrende Ausgaben',
+          body: 'Rund {{monthly}} laufen monatlich in wiederkehrenden Zahlungen zusammen.',
+        },
+      },
+    },
+    analysis: {
+      title: 'Analyse',
+      subtitle: 'Der gewählte Zeitraum neben dem Zeitraum direkt davor.',
+      error: 'Die Analyse konnte nicht geladen werden.',
+      emptyTitle: 'Noch keine Daten für eine Analyse',
+      income: 'Einnahmen',
+      expenses: 'Ausgaben',
+      net: 'Netto-Cashflow',
+      savingsRate: 'Sparquote',
+      savingsRateHint: 'Anteil der Einnahmen, der nicht ausgegeben wurde.',
+      averageNet: 'Netto pro Monat',
+      averageHint: 'Durchschnitt über die Monate des Zeitraums.',
+      comparisonTitle: 'Zeitraumvergleich',
+      comparisonDescription: 'Der gewählte Zeitraum und der gleich lange Zeitraum unmittelbar davor.',
+      columnMetric: 'Kennzahl',
+      columnCurrent: 'Zeitraum',
+      columnPrevious: 'Vorperiode',
+      columnChange: 'Veränderung',
+      change: {
+        hint: 'ggü. Vorperiode: {{change}}',
+      },
+      categoriesTitle: 'Ausgaben nach Kategorie',
+      categoriesDescription:
+        'Jede Kategorie mit ihrem Anteil am Zeitraum und ihrem Stand in der Vorperiode.',
+      categoryPrevious: 'Vorperiode {{amount}}',
+    },
+    dataQuality: {
+      title: 'Datenqualität',
+      subtitle: 'Wie vollständig die erfassten Daten sind — direkt gezählt, nichts geschätzt.',
+      error: 'Die Datenqualität konnte nicht geladen werden.',
+      transactions: 'Transaktionen',
+      accounts: 'Konten',
+      imports: 'Importe',
+      failedRows_one: '{{count}} fehlgeschlagene Zeile',
+      failedRows_other: '{{count}} fehlgeschlagene Zeilen',
+      checksTitle: 'Vollständigkeit',
+      checksDescription: 'Jede Prüfung zählt genau die Datensätze, die sie meldet.',
+      statusGood: 'In Ordnung',
+      statusWarning: 'Hinweis',
+      checks: {
+        uncategorized: {
+          label: 'Ohne Kategorie',
+          good: 'Alle Buchungen haben eine Kategorie.',
+          warning_one: '{{count}} Buchung hat noch keine Kategorie.',
+          warning_other: '{{count}} Buchungen haben noch keine Kategorie.',
+        },
+        missingCounterparty: {
+          label: 'Ohne Gegenpartei',
+          good: 'Alle Buchungen haben eine Gegenpartei.',
+          warning_one: '{{count}} Buchung hat keine Gegenpartei.',
+          warning_other: '{{count}} Buchungen haben keine Gegenpartei.',
+        },
+        missingDescription: {
+          label: 'Ohne Beschreibung',
+          good: 'Alle Buchungen haben eine Beschreibung.',
+          warning_one: '{{count}} Buchung hat keine Beschreibung.',
+          warning_other: '{{count}} Buchungen haben keine Beschreibung.',
+        },
+        foreignCurrency: {
+          label: 'Abweichende Währung',
+          good: 'Alle Buchungen entsprechen der Währung ihres Kontos.',
+          warning_one: '{{count}} Buchung hat eine andere Währung als ihr Konto.',
+          warning_other: '{{count}} Buchungen haben eine andere Währung als ihr Konto.',
+        },
+        duplicateSuspects: {
+          label: 'Mögliche Doppelbuchungen',
+          good: 'Keine identischen Buchungen gefunden.',
+          warning_one: '{{count}} Buchung sieht wie eine Wiederholung aus.',
+          warning_other: '{{count}} Buchungen sehen wie Wiederholungen aus.',
+        },
+        accountsWithoutTransactions: {
+          label: 'Konten ohne Buchungen',
+          good: 'Jedes Konto hat Buchungen.',
+          warning_one: '{{count}} Konto hat noch keine Buchungen.',
+          warning_other: '{{count}} Konten haben noch keine Buchungen.',
+        },
+      },
+      gapTitle: 'Zeitliche Lücken',
+      gapDescription:
+        'Monate zwischen der ersten und der letzten Buchung ohne einen einzigen Eintrag.',
+      noGaps: 'Keine Lücken — zwischen der ersten und der letzten Buchung fehlt kein Monat.',
+      gapMonths: 'Ohne Buchungen: {{months}}',
+    },
+  },
   // Die konsolidierte Übersicht: die gesamte Situation auf einer Seite. Sie
   // nutzt dieselbe deterministische Aggregation wie Dashboard und Auswertungen.
   overview: {

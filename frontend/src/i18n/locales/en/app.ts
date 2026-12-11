@@ -457,6 +457,129 @@ export default {
       countValue_other: '{{count}} payments',
     },
   },
+  // The intelligence area: deterministic findings, the period comparison and
+  // the data quality inventory — all counted from the real data.
+  intelligence: {
+    uncategorized: 'Uncategorised',
+    insights: {
+      title: 'Findings',
+      subtitle: 'What the recorded figures of the period say — derived purely from your data.',
+      listTitle: 'Findings',
+      listDescription: 'Every finding rests on a figure that actually exists.',
+      error: 'The findings could not be loaded.',
+      emptyTitle: 'No findings yet',
+      emptyHint: 'As soon as this period holds bookings, the findings appear here.',
+      codes: {
+        netCashflow: {
+          title: 'Net cash flow',
+          body: 'The period leaves {{net}} after all expenses are deducted from the income.',
+        },
+        expensesChange: {
+          title: 'Expenses in comparison',
+          body: 'Expenses stand at {{current}} — {{change}} against {{previous}} in the preceding period.',
+        },
+        incomeChange: {
+          title: 'Income in comparison',
+          body: 'Income stands at {{current}} — {{change}} against {{previous}} in the preceding period.',
+        },
+        savingsRate: {
+          title: 'Savings rate',
+          body: 'Of {{income}} income, {{net}} remains — a savings rate of {{rate}}.',
+        },
+        topCategory: {
+          title: 'Largest expense category',
+          body: '{{category}} leads with {{total}} and therefore {{share}} of the expenses.',
+        },
+        recurringBurden: {
+          title: 'Recurring expenses',
+          body: 'Recurring payments add up to about {{monthly}} per month.',
+        },
+      },
+    },
+    analysis: {
+      title: 'Analysis',
+      subtitle: 'The selected period next to the one immediately before it.',
+      error: 'The analysis could not be loaded.',
+      emptyTitle: 'Not enough data for an analysis yet',
+      income: 'Income',
+      expenses: 'Expenses',
+      net: 'Net cash flow',
+      savingsRate: 'Savings rate',
+      savingsRateHint: 'Share of the income that was not spent.',
+      averageNet: 'Net per month',
+      averageHint: 'Average across the months of the period.',
+      comparisonTitle: 'Period comparison',
+      comparisonDescription:
+        'The selected period and the equally long period immediately before it.',
+      columnMetric: 'Metric',
+      columnCurrent: 'Period',
+      columnPrevious: 'Previous',
+      columnChange: 'Change',
+      change: {
+        hint: 'vs. previous: {{change}}',
+      },
+      categoriesTitle: 'Expenses by category',
+      categoriesDescription:
+        "Every category with its share of the period and its total in the previous period.",
+      categoryPrevious: 'Previous {{amount}}',
+    },
+    dataQuality: {
+      title: 'Data quality',
+      subtitle: 'How complete the recorded data is — counted directly, nothing estimated.',
+      error: 'The data quality could not be loaded.',
+      transactions: 'Transactions',
+      accounts: 'Accounts',
+      imports: 'Imports',
+      failedRows_one: '{{count}} failed row',
+      failedRows_other: '{{count}} failed rows',
+      checksTitle: 'Completeness',
+      checksDescription: 'Every check counts exactly the records it reports.',
+      statusGood: 'Good',
+      statusWarning: 'Note',
+      checks: {
+        uncategorized: {
+          label: 'Without a category',
+          good: 'Every booking has a category.',
+          warning_one: '{{count}} booking has no category yet.',
+          warning_other: '{{count}} bookings have no category yet.',
+        },
+        missingCounterparty: {
+          label: 'Without a counterparty',
+          good: 'Every booking has a counterparty.',
+          warning_one: '{{count}} booking has no counterparty.',
+          warning_other: '{{count}} bookings have no counterparty.',
+        },
+        missingDescription: {
+          label: 'Without a description',
+          good: 'Every booking has a description.',
+          warning_one: '{{count}} booking has no description.',
+          warning_other: '{{count}} bookings have no description.',
+        },
+        foreignCurrency: {
+          label: 'Mismatched currency',
+          good: "Every booking matches its account's currency.",
+          warning_one: '{{count}} booking uses a different currency than its account.',
+          warning_other: '{{count}} bookings use a different currency than their account.',
+        },
+        duplicateSuspects: {
+          label: 'Possible duplicates',
+          good: 'No identical bookings found.',
+          warning_one: '{{count}} booking looks like a repeat.',
+          warning_other: '{{count}} bookings look like repeats.',
+        },
+        accountsWithoutTransactions: {
+          label: 'Accounts without bookings',
+          good: 'Every account has bookings.',
+          warning_one: '{{count}} account has no bookings yet.',
+          warning_other: '{{count}} accounts have no bookings yet.',
+        },
+      },
+      gapTitle: 'Gaps over time',
+      gapDescription: 'Months between the first and the last booking that hold no entry at all.',
+      noGaps: 'No gaps — every month between the first and the last booking has entries.',
+      gapMonths: 'Without bookings: {{months}}',
+    },
+  },
   // The consolidated overview: the whole situation on one page. It reuses the
   // same deterministic aggregation the dashboard and the analytics pages use.
   overview: {

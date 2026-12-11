@@ -282,3 +282,81 @@ export interface PublicDashboardSummary {
   balance: PublicDashboardBalancePoint[]
   recurring: PublicRecurringPayment[]
 }
+
+// --- Intelligence reports ---------------------------------------------------
+
+// How a finding reads: encouraging, factual or a caution. It only colours the
+// presentation; it never changes the figures.
+export type PublicInsightTone = 'positive' | 'neutral' | 'warning'
+
+// One deterministic finding about the period. `code` selects the wording in the
+// interface and `values` carries the figures that wording refers to, so the
+// backend never invents prose and the interface never invents numbers.
+export interface PublicInsight {
+  code: string
+  tone: PublicInsightTone
+  values: Record<string, string>
+}
+
+// The findings of a period, derived entirely from the user's own bookings.
+export interface PublicInsightsReport {
+  period: PublicDashboardPeriod
+  currency: string
+  // How many bookings the period holds. Zero means the page shows its empty
+  // state instead of findings.
+  transactionCount: number
+  insights: PublicInsight[]
+}
+
+// One expense category of the period, with its share of the period's expenses
+// and the same category's total in the preceding period of equal length.
+export interface PublicAnalysisCategory {
+  category: string
+  total: string
+  count: number
+  // Share of the period's expenses, as a fraction (e.g. "0.42").
+  share: string
+  previousTotal: string
+}
+
+// The comparison of a period against the one before it. Every figure comes from
+// the same deterministic aggregation as the dashboard.
+export interface PublicAnalysisReport {
+  period: PublicDashboardPeriod
+  currency: string
+  current: PublicDashboardTotals
+  previous: PublicDashboardTotals
+  // Relative change against the previous period, as a fraction, or null when
+  // the previous period had no figure to compare against.
+  change: { income: string | null; expenses: string | null; net: string | null }
+  // Net cash flow as a share of income, or null when there was no income.
+  savingsRate: string | null
+  // Period totals divided by the number of months.
+  average: PublicDashboardTotals
+  // Months of the period that hold at least one booking.
+  activeMonths: number
+  monthly: PublicDashboardMonth[]
+  categories: PublicAnalysisCategory[]
+}
+
+export type PublicDataQualityStatus = 'good' | 'warning'
+
+// One completeness check. `count` is the number of records the check flags and
+// `total` is the population it was measured against.
+export interface PublicDataQualityCheck {
+  code: string
+  status: PublicDataQualityStatus
+  count: number
+  total: number
+}
+
+// An honest inventory of how complete and consistent the recorded data is.
+// Every figure is counted on read from the user's own rows.
+export interface PublicDataQualityReport {
+  transactions: number
+  accounts: number
+  checks: PublicDataQualityCheck[]
+  // Months inside the covered range that hold no booking at all, oldest first.
+  gapMonths: string[]
+  imports: { total: number; failedRows: number }
+}

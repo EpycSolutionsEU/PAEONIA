@@ -7,24 +7,43 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import type { Account } from '../../lib/api'
 import { Panel, PanelMessage } from '../dashboard/Panel'
+import type { Loadable } from '../dashboard/helpers'
 import { PeriodSelector } from './PeriodSelector'
-import type { AnalyticsState } from './useAnalytics'
+
+// The minimal state the frame needs: the chosen period, the account list it
+// checks for emptiness, and the period change handler. Both the analytics and
+// the intelligence hooks satisfy it, so the frame is shared.
+export interface PeriodState {
+  months: number
+  accounts: Loadable<Account[]>
+  changePeriod: (next: number) => void
+}
 
 interface AnalyticsLayoutProps {
   title: string
   subtitle: string
-  state: AnalyticsState
+  state: PeriodState
+  // The data quality page is not period-based, so it hides the period control
+  // rather than offering a selection that changes nothing.
+  showPeriod?: boolean
   children: ReactNode
 }
 
-export function AnalyticsLayout({ title, subtitle, state, children }: AnalyticsLayoutProps) {
+export function AnalyticsLayout({
+  title,
+  subtitle,
+  state,
+  showPeriod = true,
+  children,
+}: AnalyticsLayoutProps) {
   const { t } = useTranslation()
   const hasAccounts = (state.accounts.data ?? []).length > 0
   const accountsEmpty = state.accounts.status === 'ready' && !hasAccounts
   // The period control stays visible while the account list is still loading so
   // the header does not shift once it arrives.
-  const showPeriod = state.accounts.status !== 'ready' || hasAccounts
+  const showPeriodControl = showPeriod && (state.accounts.status !== 'ready' || hasAccounts)
 
   return (
     <div className="space-y-6">
@@ -35,7 +54,9 @@ export function AnalyticsLayout({ title, subtitle, state, children }: AnalyticsL
           </h1>
           <p className="mt-1.5 text-sm text-muted">{subtitle}</p>
         </div>
-        {showPeriod && <PeriodSelector months={state.months} onChange={state.changePeriod} />}
+        {showPeriodControl && (
+          <PeriodSelector months={state.months} onChange={state.changePeriod} />
+        )}
       </header>
 
       {accountsEmpty ? (

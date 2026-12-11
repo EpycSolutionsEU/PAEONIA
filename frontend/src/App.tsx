@@ -25,6 +25,9 @@ import { ImportPage } from './pages/ImportPage'
 import { ImportHistoryPage } from './pages/ImportHistoryPage'
 import { DataPage } from './pages/DataPage'
 import { InsightsPage } from './pages/InsightsPage'
+import { IntelligenceAnalysisPage } from './pages/intelligence/IntelligenceAnalysisPage'
+import { IntelligenceDataQualityPage } from './pages/intelligence/IntelligenceDataQualityPage'
+import { IntelligenceInsightsPage } from './pages/intelligence/IntelligenceInsightsPage'
 import { LoginPage } from './pages/LoginPage'
 import { MfaChallengePage } from './pages/MfaChallengePage'
 import { NotificationsPage } from './pages/NotificationsPage'
@@ -81,9 +84,9 @@ export default function App() {
           <Route path="analytics/reports" element={<PlannedPage />} />
           {/* Intelligence */}
           <Route path="agent" element={<AgentPage />} />
-          <Route path="intelligence/insights" element={<PlannedPage />} />
-          <Route path="intelligence/analysis" element={<PlannedPage />} />
-          <Route path="intelligence/data-quality" element={<PlannedPage />} />
+          <Route path="intelligence/insights" element={<IntelligenceInsightsPage />} />
+          <Route path="intelligence/analysis" element={<IntelligenceAnalysisPage />} />
+          <Route path="intelligence/data-quality" element={<IntelligenceDataQualityPage />} />
           {/* Import & data */}
           <Route path="import" element={<ImportPage />} />
           <Route path="import/history" element={<ImportHistoryPage />} />

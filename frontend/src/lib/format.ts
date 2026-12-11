@@ -29,3 +29,26 @@ export function formatDateTime(value: string): string {
     timeStyle: 'short',
   }).format(date)
 }
+
+// Formats a month key (`YYYY-MM`) as a short or long month label. Charts and
+// tables share it so a month reads the same everywhere.
+export function formatMonth(value: string, style: 'short' | 'long' = 'short'): string {
+  const date = new Date(`${value}-01T00:00:00`)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat(
+    i18n.language,
+    style === 'long' ? { month: 'long', year: 'numeric' } : { month: 'short' },
+  ).format(date)
+}
+
+// Formats a fraction (`0.42`) as a percentage. A null fraction has no value to
+// show, so it is rendered as an em dash instead of a guessed zero.
+export function formatPercent(value: string | number | null, maximumFractionDigits = 0): string {
+  if (value === null) return '—'
+  const fraction = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(fraction)) return '—'
+  return new Intl.NumberFormat(i18n.language, {
+    style: 'percent',
+    maximumFractionDigits,
+  }).format(fraction)
+}

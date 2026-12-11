@@ -86,9 +86,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     labelKey: 'app.shell.groups.intelligence',
     items: [
       { to: '/agent', labelKey: 'app.shell.nav.agent', icon: Sparkles },
-      { to: '/intelligence/insights', labelKey: 'app.shell.nav.insights', icon: Lightbulb, planned: true },
-      { to: '/intelligence/analysis', labelKey: 'app.shell.nav.analysis', icon: ScanSearch, planned: true },
-      { to: '/intelligence/data-quality', labelKey: 'app.shell.nav.dataQuality', icon: BadgeCheck, planned: true },
+      { to: '/intelligence/insights', labelKey: 'app.shell.nav.insights', icon: Lightbulb },
+      { to: '/intelligence/analysis', labelKey: 'app.shell.nav.analysis', icon: ScanSearch },
+      { to: '/intelligence/data-quality', labelKey: 'app.shell.nav.dataQuality', icon: BadgeCheck },
     ],
   },
   {

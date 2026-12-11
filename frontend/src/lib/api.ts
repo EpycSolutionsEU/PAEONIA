@@ -445,6 +445,70 @@ export interface DashboardSummary {
 // dashboard, but with the category and recurring lists left untrimmed.
 export type AnalyticsSummary = DashboardSummary
 
+// --- Intelligence reports ---------------------------------------------------
+
+// How a finding reads. It only colours the presentation.
+export type InsightTone = 'positive' | 'neutral' | 'warning'
+
+// One deterministic finding of the intelligence report. `code` selects the
+// wording in the interface and `values` carries the figures it refers to, so
+// the backend never invents prose and the interface never invents numbers.
+export interface Insight {
+  code: string
+  tone: InsightTone
+  values: Record<string, string>
+}
+
+export interface InsightsReport {
+  period: DashboardPeriod
+  currency: string
+  transactionCount: number
+  insights: Insight[]
+}
+
+// One expense category of the period, with its share and the previous period's
+// total for the same category.
+export interface AnalysisCategory {
+  category: string
+  total: string
+  count: number
+  // Share of the period's expenses, as a fraction (e.g. "0.42").
+  share: string
+  previousTotal: string
+}
+
+// The period compared against the one immediately before it.
+export interface AnalysisReport {
+  period: DashboardPeriod
+  currency: string
+  current: DashboardTotals
+  previous: DashboardTotals
+  change: { income: string | null; expenses: string | null; net: string | null }
+  savingsRate: string | null
+  average: DashboardTotals
+  activeMonths: number
+  monthly: DashboardMonth[]
+  categories: AnalysisCategory[]
+}
+
+export type DataQualityStatus = 'good' | 'warning'
+
+export interface DataQualityCheck {
+  code: string
+  status: DataQualityStatus
+  count: number
+  total: number
+}
+
+// An honest inventory of how complete the recorded data is, counted on read.
+export interface DataQualityReport {
+  transactions: number
+  accounts: number
+  checks: DataQualityCheck[]
+  gapMonths: string[]
+  imports: { total: number; failedRows: number }
+}
+
 // --- Data management --------------------------------------------------------
 
 // An honest inventory of the financial data an account holds, counted on read.
@@ -1012,6 +1076,18 @@ export const api = {
   // lists instead of the dashboard's compact view.
   getAnalytics(months?: number): Promise<{ summary: AnalyticsSummary }> {
     return request('/analytics', { query: { months } })
+  },
+
+  // Intelligence reports. Each is derived deterministically on the backend from
+  // the user's own bookings; no model is involved.
+  getInsights(months?: number): Promise<{ report: InsightsReport }> {
+    return request('/intelligence/insights', { query: { months } })
+  },
+  getAnalysis(months?: number): Promise<{ report: AnalysisReport }> {
+    return request('/intelligence/analysis', { query: { months } })
+  },
+  getDataQuality(): Promise<{ report: DataQualityReport }> {
+    return request('/intelligence/data-quality')
   },
 
   // PAEONIA Financial Agent. The agent is read-only: these routes read and
