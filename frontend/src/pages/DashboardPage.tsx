@@ -143,7 +143,7 @@ export function DashboardPage() {
         />
         <DashboardEmptyState />
         <QuickActions />
-        <div className="grid gap-6 xl:grid-cols-3">
+        <div className="grid items-start gap-6 xl:grid-cols-3">
           <AccountsOverview
             accounts={accountList}
             status={accounts.status}
@@ -181,7 +181,7 @@ export function DashboardPage() {
         onRetry={reloadSummary}
       />
       <QuickActions />
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid items-start gap-6 xl:grid-cols-3">
         <FinancialChart
           months={summary.data?.monthly ?? []}
           currency={summaryCurrency}
@@ -204,7 +204,7 @@ export function DashboardPage() {
           className="xl:col-span-1"
         />
       </div>
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid items-start gap-6 xl:grid-cols-3">
         <RecentTransactions
           transactions={transactions.data ?? []}
           accountsById={accountsById}

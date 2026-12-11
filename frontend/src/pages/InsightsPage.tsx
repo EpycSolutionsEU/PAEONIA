@@ -116,7 +116,7 @@ export function InsightsPage() {
         </Panel>
       ) : (
         <>
-          <div className="grid gap-6 xl:grid-cols-3">
+          <div className="grid items-start gap-6 xl:grid-cols-3">
             <FinancialChart
               months={monthly}
               currency={primaryCurrency}
@@ -134,7 +134,7 @@ export function InsightsPage() {
             />
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-3">
+          <div className="grid items-start gap-6 xl:grid-cols-3">
             <BalanceChart
               balance={summary.data?.balance ?? []}
               currency={primaryCurrency}
