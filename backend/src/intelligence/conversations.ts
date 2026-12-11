@@ -87,6 +87,12 @@ const CONVERSATION_SELECT = `
 const MESSAGE_COLUMNS =
   'id, conversation_id, role, content, payload, model, status, created_at'
 
+// The same columns qualified with the message alias, for queries that join
+// `agent_conversations` (which also has an `id` and a `created_at`). Without
+// the qualifier those two column references are ambiguous.
+const MESSAGE_COLUMNS_QUALIFIED =
+  'm.id, m.conversation_id, m.role, m.content, m.payload, m.model, m.status, m.created_at'
+
 function toPublicConversation(row: ConversationRow): PublicAgentConversation {
   return {
     id: row.id,
@@ -229,7 +235,7 @@ export async function listMessages(
   conversationId: string,
 ): Promise<PublicAgentMessage[]> {
   const result = await pool.query<MessageRow>(
-    `SELECT ${MESSAGE_COLUMNS}
+    `SELECT ${MESSAGE_COLUMNS_QUALIFIED}
        FROM agent_messages m
        JOIN agent_conversations c ON c.id = m.conversation_id
       WHERE m.conversation_id = $1 AND c.user_id = $2
