@@ -998,10 +998,13 @@ export const api = {
     return request(`/agent/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
   // Sends a user message and returns the stored message, the agent's reply and
-  // the run status. When no model is installed the reply says so honestly.
+  // the run status. The active interface language travels with the request so
+  // the answer is written in the language the user is reading. When no model is
+  // installed the reply says so honestly.
   sendAgentMessage(
     id: string,
     content: string,
+    locale?: string,
   ): Promise<{
     message: AgentMessage
     reply: AgentMessage
@@ -1010,7 +1013,7 @@ export const api = {
   }> {
     return request(`/agent/conversations/${encodeURIComponent(id)}/messages`, {
       method: 'POST',
-      body: { content },
+      body: { content, locale },
     })
   },
 

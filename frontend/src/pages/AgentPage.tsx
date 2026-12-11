@@ -32,12 +32,13 @@ import type {
 } from '../lib/api'
 import { useChartTheme } from '../lib/chartTheme'
 import { formatDate } from '../lib/format'
+import { resolveLanguage } from '../i18n/languages'
 import { PanelError, PanelMessage, PanelSkeleton } from '../components/dashboard/Panel'
 import { loadingState } from '../components/dashboard/helpers'
 import type { Loadable } from '../components/dashboard/helpers'
 
 export function AgentPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [status, setStatus] = useState<Loadable<AgentStatus>>(loadingState)
   const [conversations, setConversations] = useState<Loadable<AgentConversation[]>>(loadingState)
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -153,7 +154,7 @@ export function AgentPage() {
     setSending(true)
     setActionError(null)
     try {
-      const result = await api.sendAgentMessage(activeId, content)
+      const result = await api.sendAgentMessage(activeId, content, resolveLanguage(i18n.language))
       setInput('')
       setThread((previous) => ({
         status: 'ready',
