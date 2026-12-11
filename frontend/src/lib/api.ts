@@ -441,6 +441,30 @@ export interface DashboardSummary {
   recurring: RecurringPayment[]
 }
 
+// --- Data management --------------------------------------------------------
+
+// An honest inventory of the financial data an account holds, counted on read.
+export interface DataOverview {
+  accounts: { total: number; active: number; archived: number }
+  transactions: { total: number; firstBookedAt: string | null; lastBookedAt: string | null }
+  imports: { total: number }
+}
+
+// The full transaction history as a CSV file. The content travels inside the
+// usual envelope so the client builds the download itself.
+export interface DataExport {
+  fileName: string
+  content: string
+  rows: number
+}
+
+// What a data deletion removed, per record type.
+export interface DataDeletion {
+  accounts: number
+  transactions: number
+  imports: number
+}
+
 // --- Federated sign-in and access control -----------------------------------
 
 export type ProviderKind = 'google' | 'github' | 'microsoft' | 'apple' | 'oidc'
@@ -1113,5 +1137,16 @@ export const api = {
     query: { limit?: number; offset?: number } = {},
   ): Promise<{ runs: ImportRun[]; total: number }> {
     return request('/import/history', { query: { limit: query.limit, offset: query.offset } })
+  },
+
+  // Data management: the inventory, the export and the one deletion.
+  getDataOverview(): Promise<{ overview: DataOverview }> {
+    return request('/data/overview')
+  },
+  exportData(): Promise<DataExport> {
+    return request('/data/export')
+  },
+  deleteAllData(): Promise<{ deleted: DataDeletion }> {
+    return request('/data', { method: 'DELETE', body: { confirm: true } })
   },
 }

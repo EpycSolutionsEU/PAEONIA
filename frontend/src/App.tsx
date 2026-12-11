@@ -19,6 +19,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { ImportPage } from './pages/ImportPage'
 import { ImportHistoryPage } from './pages/ImportHistoryPage'
+import { DataPage } from './pages/DataPage'
 import { InsightsPage } from './pages/InsightsPage'
 import { LoginPage } from './pages/LoginPage'
 import { MfaChallengePage } from './pages/MfaChallengePage'
@@ -78,7 +79,7 @@ export default function App() {
           {/* Import & data */}
           <Route path="import" element={<ImportPage />} />
           <Route path="import/history" element={<ImportHistoryPage />} />
-          <Route path="data" element={<PlannedPage />} />
+          <Route path="data" element={<DataPage />} />
           {/* Cloud */}
           <Route path="cloud" element={<CloudPage />} />
           <Route path="cloud/sync" element={<PlannedPage />} />

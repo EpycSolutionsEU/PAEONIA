@@ -145,6 +145,32 @@ export interface PublicImportRun {
   createdAt: string
 }
 
+// --- Data management --------------------------------------------------------
+
+// An honest inventory of the financial data an account holds. Every figure is
+// counted on read from the user's own rows.
+export interface PublicDataOverview {
+  accounts: { total: number; active: number; archived: number }
+  // The span of the recorded bookings, `YYYY-MM-DD`, or null when there are none.
+  transactions: { total: number; firstBookedAt: string | null; lastBookedAt: string | null }
+  imports: { total: number }
+}
+
+// The full transaction history as a CSV file. It travels inside the usual
+// envelope so the client builds the download itself.
+export interface PublicDataExport {
+  fileName: string
+  content: string
+  rows: number
+}
+
+// What a data deletion removed, per record type.
+export interface PublicDataDeletion {
+  accounts: number
+  transactions: number
+  imports: number
+}
+
 // --- Open Banking -----------------------------------------------------------
 
 export type OpenBankingMode = 'mock' | 'sandbox' | 'production'
