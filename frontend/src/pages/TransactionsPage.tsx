@@ -8,12 +8,13 @@ import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import { Pencil, Upload } from 'lucide-react'
+import { Pencil, Plus, Upload } from 'lucide-react'
 import { api, getErrorMessage, TRANSACTION_SORTS } from '../lib/api'
 import type { Account, Transaction, TransactionSort } from '../lib/api'
 import { formatAmount, formatDate } from '../lib/format'
 import { Select } from '../components/ui/Select'
 import { SectionNav } from '../components/navigation/SectionNav'
+import { PanelMessage, PanelSkeleton } from '../components/dashboard/Panel'
 
 const PAGE_LIMIT = 50
 
@@ -74,6 +75,9 @@ export function TransactionsPage() {
     category: '',
   })
   const [creating, setCreating] = useState(false)
+  // The entry form stays out of the way until it is asked for, so the page
+  // leads with the filters and the list instead of an empty form.
+  const [showCreate, setShowCreate] = useState(false)
   const [busy, setBusy] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editForm, setEditForm] = useState<EditFormState>({
@@ -268,10 +272,26 @@ export function TransactionsPage() {
           </h1>
           <p className="mt-1.5 text-sm text-muted">{t('app.transactions.subtitle')}</p>
         </div>
-        <SectionNav links={[{ to: '/import', labelKey: 'app.sections.import', icon: Upload }]} />
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <SectionNav links={[{ to: '/import', labelKey: 'app.sections.import', icon: Upload }]} />
+          <button
+            type="button"
+            className="btn btn-primary"
+            aria-expanded={showCreate}
+            onClick={() => setShowCreate((current) => !current)}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t('app.transactions.add')}
+          </button>
+        </div>
       </header>
 
-      <form className="card grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-4 lg:items-end" onSubmit={handleCreate}>
+      <form
+        className={`card grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-4 lg:items-end${
+          showCreate ? '' : ' hidden'
+        }`}
+        onSubmit={handleCreate}
+      >
         <div>
           <label className="label" htmlFor="tx-account">
             {t('app.transactions.fields.account')}
@@ -448,11 +468,15 @@ export function TransactionsPage() {
       )}
 
       {loading ? (
-        <p className="text-muted">{t('app.transactions.loading')}</p>
+        <div className="card p-6">
+          <PanelSkeleton rows={8} />
+        </div>
       ) : transactions.length === 0 ? (
-        <p className="text-muted">
-          {hasFilters ? t('app.transactions.emptyFiltered') : t('app.transactions.empty')}
-        </p>
+        <div className="card p-6">
+          <PanelMessage
+            title={hasFilters ? t('app.transactions.emptyFiltered') : t('app.transactions.empty')}
+          />
+        </div>
       ) : (
         <>
           <p className="text-sm text-muted">
