@@ -493,6 +493,13 @@ export default {
   settings: {
     title: 'Settings',
     subtitle: 'How PAEONIA looks and speaks to you.',
+    navAriaLabel: 'Settings sections',
+    tabs: {
+      appearance: 'Appearance',
+      profile: 'Profile',
+      security: 'Security',
+      notifications: 'Notifications',
+    },
     appearance: {
       title: 'Appearance',
       description: 'Applies immediately and is remembered on this device.',

@@ -95,7 +95,7 @@ export function CloudPage() {
                       : t('app.cloud.preference.off'),
                   })}
                 </p>
-                <Link to="/account" className="btn btn-secondary btn-sm">
+                <Link to="/settings/profile" className="btn btn-secondary btn-sm">
                   {t('app.cloud.preference.manage')}
                 </Link>
               </div>

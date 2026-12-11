@@ -1,12 +1,14 @@
-// Settings: the appearance and language of the interface.
+// Settings · Appearance: the theme and the language of the interface.
 //
 // These are the settings that genuinely exist on the client. The theme and the
-// language are applied immediately and remembered on the device; the remaining
-// settings are not duplicated here but linked to the area that owns them.
+// language are applied immediately and remembered on the device. Everything
+// that is not an appearance decision lives in its own tab of this page; the
+// areas that are not settings at all are only linked to, so nothing is offered
+// here twice.
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { ChevronRight, Cloud, Database, ShieldCheck, UserRound } from 'lucide-react'
+import { ChevronRight, Cloud, Database } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { SUPPORTED_LANGUAGES } from '../i18n'
 import { setTheme, useTheme } from '../lib/theme'
@@ -15,7 +17,7 @@ import { Panel } from '../components/dashboard/Panel'
 
 const THEMES: readonly Theme[] = ['light', 'dark']
 
-// The areas that own the settings this page deliberately does not repeat.
+// The areas that own data or infrastructure the settings page only points to.
 interface SettingLink {
   to: string
   labelKey: string
@@ -24,18 +26,6 @@ interface SettingLink {
 }
 
 const LINKS: readonly SettingLink[] = [
-  {
-    to: '/account',
-    labelKey: 'app.settings.links.profile',
-    hintKey: 'app.settings.links.profileHint',
-    icon: UserRound,
-  },
-  {
-    to: '/security',
-    labelKey: 'app.settings.links.security',
-    hintKey: 'app.settings.links.securityHint',
-    icon: ShieldCheck,
-  },
   {
     to: '/cloud',
     labelKey: 'app.settings.links.cloud',
@@ -57,13 +47,6 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          {t('app.settings.title')}
-        </h1>
-        <p className="mt-1.5 text-sm text-muted">{t('app.settings.subtitle')}</p>
-      </header>
-
       <Panel
         title={t('app.settings.appearance.title')}
         description={t('app.settings.appearance.description')}

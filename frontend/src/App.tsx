@@ -35,6 +35,7 @@ import { RegisterPage } from './pages/RegisterPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { SecurityPage } from './pages/SecurityPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { SettingsLayout } from './pages/settings/SettingsLayout'
 import { TransactionsPage } from './pages/TransactionsPage'
 import { VerifyEmailPage } from './pages/VerifyEmailPage'
 
@@ -91,11 +92,17 @@ export default function App() {
           <Route path="cloud" element={<CloudPage />} />
           <Route path="cloud/sync" element={<PlannedPage />} />
           <Route path="cloud/services" element={<PlannedPage />} />
-          {/* Account */}
-          <Route path="account" element={<AccountPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-          <Route path="security" element={<SecurityPage />} />
-          <Route path="notifications" element={<NotificationsPage />} />
+          {/* Settings — a single sidebar entry, sorted into tabs on the page */}
+          <Route path="settings" element={<SettingsLayout />}>
+            <Route index element={<SettingsPage />} />
+            <Route path="profile" element={<AccountPage />} />
+            <Route path="security" element={<SecurityPage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
+          </Route>
+          {/* The former top-level settings routes now lead into the tabs. */}
+          <Route path="account" element={<Navigate to="/settings/profile" replace />} />
+          <Route path="security" element={<Navigate to="/settings/security" replace />} />
+          <Route path="notifications" element={<Navigate to="/settings/notifications" replace />} />
         </Route>
       </Route>
       <Route element={<RequireAdmin />}>

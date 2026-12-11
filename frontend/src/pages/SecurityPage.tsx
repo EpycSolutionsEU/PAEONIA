@@ -1,7 +1,7 @@
-// Account security hub: password, email, two-factor, passkeys and sessions.
+// Account security hub · Security tab: password, email, two-factor, passkeys
+// and sessions. It renders inside the settings frame, so it has no heading.
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { UserRound } from 'lucide-react'
 import { api, getErrorMessage } from '../lib/api'
 import { useSession } from '../session/SessionContext'
 import { EmailSection } from '../components/security/EmailSection'
@@ -10,7 +10,6 @@ import { PasskeysSection } from '../components/security/PasskeysSection'
 import { PasswordSection } from '../components/security/PasswordSection'
 import { SessionsSection } from '../components/security/SessionsSection'
 import { TwoFactorSection } from '../components/security/TwoFactorSection'
-import { SectionNav } from '../components/navigation/SectionNav'
 
 export function SecurityPage() {
   const { t } = useTranslation()
@@ -41,20 +40,6 @@ export function SecurityPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            {t('security.page.title')}
-          </h1>
-          <p className="mt-1.5 text-sm text-muted">{t('security.page.subtitle')}</p>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <SectionNav
-            links={[{ to: '/account', labelKey: 'app.sections.profile', icon: UserRound }]}
-          />
-        </div>
-      </header>
-
       {user !== null && !user.emailVerified && (
         <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
           <div className="space-y-1">

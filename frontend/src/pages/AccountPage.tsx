@@ -1,11 +1,11 @@
-// Account settings: personal profile and cloud preferences.
+// Account settings · Profile: personal profile and cloud preferences.
 //
 // These are the values captured during registration and stay editable here at
-// any time. Cloud preferences never pretend that synchronisation exists.
+// any time. Cloud preferences never pretend that synchronisation exists. The
+// page renders inside the settings frame, so it carries no heading of its own.
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ShieldCheck } from 'lucide-react'
 import { api, getErrorMessage } from '../lib/api'
 import type { CloudPreferences, ProfileOverview } from '../lib/api'
 import { useSession } from '../session/SessionContext'
@@ -14,7 +14,6 @@ import { Panel, PanelSkeleton } from '../components/dashboard/Panel'
 import { ProfileFields } from '../components/account/ProfileFields'
 import type { ProfileFormValues } from '../components/account/ProfileFields'
 import { CloudPreferenceFields } from '../components/account/CloudPreferenceFields'
-import { SectionNav } from '../components/navigation/SectionNav'
 
 const EMPTY_VALUES: ProfileFormValues = {
   displayName: '',
@@ -112,20 +111,6 @@ export function AccountPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            {t('profile.page.title')}
-          </h1>
-          <p className="mt-1.5 text-sm text-muted">{t('profile.page.subtitle')}</p>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <SectionNav
-            links={[{ to: '/security', labelKey: 'app.sections.security', icon: ShieldCheck }]}
-          />
-        </div>
-      </header>
-
       {loadError !== null ? (
         <p className="alert-danger" role="alert">
           {loadError}

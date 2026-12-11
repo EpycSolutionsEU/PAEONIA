@@ -10,7 +10,6 @@ import {
   ArrowLeftRight,
   ArrowRightLeft,
   BadgeCheck,
-  Bell,
   ChartColumn,
   ChartLine,
   ChartPie,
@@ -28,11 +27,9 @@ import {
   Repeat,
   ScanSearch,
   Settings,
-  ShieldCheck,
   Sparkles,
   Tags,
   Upload,
-  UserRound,
   Wallet,
 } from 'lucide-react'
 
@@ -112,15 +109,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: '/cloud/services', labelKey: 'app.shell.nav.connectedServices', icon: Plug, planned: true },
     ],
   },
+  // The settings live under a single entry. The settings page sorts itself into
+  // tabs internally, so the sidebar never spreads them across several tabs.
   {
     id: 'account',
     labelKey: 'app.shell.groups.account',
-    items: [
-      { to: '/account', labelKey: 'app.shell.nav.profile', icon: UserRound },
-      { to: '/settings', labelKey: 'app.shell.nav.settings', icon: Settings },
-      { to: '/security', labelKey: 'app.shell.nav.security', icon: ShieldCheck },
-      { to: '/notifications', labelKey: 'app.shell.nav.notifications', icon: Bell },
-    ],
+    items: [{ to: '/settings', labelKey: 'app.shell.nav.settings', icon: Settings }],
   },
 ]
 

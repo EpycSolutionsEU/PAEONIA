@@ -14,6 +14,8 @@ export default {
   providers: {
     addTitle: 'Add a provider',
     editTitle: 'Edit provider',
+    listTitle: 'Sign-in providers',
+    listDescription: 'Federated sign-in providers that users can authenticate with.',
     fields: {
       type: 'Type',
       slug: 'Slug',
@@ -52,6 +54,9 @@ export default {
   },
   roles: {
     empty: 'No roles defined yet.',
+    listTitle: 'Roles',
+    listDescription: 'Roles bundle permissions and can be assigned to users.',
+    add: 'Add role',
     system: 'System',
     noPermissions: 'No permissions',
     edit: 'Edit',
@@ -71,6 +76,8 @@ export default {
     confirmDelete: 'Delete the role "{{name}}"?',
   },
   users: {
+    listTitle: 'Users',
+    listDescription: 'Find an account and manage its roles.',
     searchPlaceholder: 'Search by email or name',
     searchAriaLabel: 'Search users',
     search: 'Search',

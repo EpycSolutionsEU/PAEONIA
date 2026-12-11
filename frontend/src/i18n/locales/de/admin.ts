@@ -14,6 +14,8 @@ export default {
   providers: {
     addTitle: 'Anbieter hinzufügen',
     editTitle: 'Anbieter bearbeiten',
+    listTitle: 'Anmeldeanbieter',
+    listDescription: 'Anbieter für die föderierte Anmeldung, mit denen sich Nutzer anmelden können.',
     fields: {
       type: 'Typ',
       slug: 'Slug',
@@ -52,6 +54,9 @@ export default {
   },
   roles: {
     empty: 'Noch keine Rollen definiert.',
+    listTitle: 'Rollen',
+    listDescription: 'Rollen bündeln Berechtigungen und lassen sich Nutzern zuweisen.',
+    add: 'Rolle hinzufügen',
     system: 'System',
     noPermissions: 'Keine Berechtigungen',
     edit: 'Bearbeiten',
@@ -71,6 +76,8 @@ export default {
     confirmDelete: 'Rolle „{{name}}" löschen?',
   },
   users: {
+    listTitle: 'Benutzer',
+    listDescription: 'Finde ein Konto und verwalte seine Rollen.',
     searchPlaceholder: 'Nach E-Mail oder Name suchen',
     searchAriaLabel: 'Benutzer suchen',
     search: 'Suchen',

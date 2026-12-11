@@ -1,8 +1,10 @@
-// Notifications: an honest home for a system that does not exist yet.
+// Notifications · Notifications tab: an honest home for a system that does not
+// exist yet.
 //
 // PAEONIA has no notification system, and this page says so plainly instead of
 // showing a feed that would always be empty. It also names what is sent today
-// (the sign-in e-mails) so the page is not simply a blank placeholder.
+// (the sign-in e-mails) so the page is not simply a blank placeholder. It
+// renders inside the settings frame, so it carries no heading of its own.
 import { useTranslation } from 'react-i18next'
 import { Activity, Bell, CalendarClock, Mail, ShieldAlert } from 'lucide-react'
 import { Panel } from '../components/dashboard/Panel'
@@ -12,13 +14,6 @@ export function NotificationsPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          {t('app.notifications.title')}
-        </h1>
-        <p className="mt-1.5 text-sm text-muted">{t('app.notifications.subtitle')}</p>
-      </header>
-
       <Panel
         title={t('app.notifications.status.title')}
         action={

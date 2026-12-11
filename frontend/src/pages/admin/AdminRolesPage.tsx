@@ -2,13 +2,16 @@
 //
 // A role bundles permission keys; the backend rejects unknown permissions and
 // protects the system roles from deletion, so the UI mirrors those rules by
-// disabling the delete action for system roles.
+// disabling the delete action for system roles. Creating and editing happen in
+// a dialog, so the list always has the full width of the page.
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Plus } from 'lucide-react'
 import { api, getErrorMessage } from '../../lib/api'
 import type { AdminPermission, AdminRole, CreateRoleInput, UpdateRoleInput } from '../../lib/api'
-import { PanelMessage, PanelSkeleton } from '../../components/dashboard/Panel'
+import { Panel, PanelMessage, PanelSkeleton } from '../../components/dashboard/Panel'
+import { Dialog } from '../../components/ui/Dialog'
 
 interface RoleForm {
   key: string
@@ -26,8 +29,9 @@ export function AdminRolesPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [form, setForm] = useState<RoleForm>(EMPTY_FORM)
-  const [editingId, setEditingId] = useState<string | null>(null)
+  // `null` keeps the dialog closed; an id edits that role, while an empty
+  // string opens the dialog for a new role.
+  const [dialogFor, setDialogFor] = useState<string | null>(null)
 
   const load = useCallback((): Promise<void> => {
     return Promise.all([api.listRoles(), api.listPermissions()])
@@ -48,41 +52,14 @@ export function AdminRolesPage() {
     void load()
   }, [load])
 
-  function startEditing(role: AdminRole): void {
-    setEditingId(role.id)
-    setError(null)
-    setForm({
-      key: role.key,
-      name: role.name,
-      description: role.description ?? '',
-      permissions: role.permissions,
-    })
-  }
+  const editing = dialogFor === null ? null : roles.find((role) => role.id === dialogFor) ?? null
 
-  function resetForm(): void {
-    setEditingId(null)
-    setForm(EMPTY_FORM)
-  }
-
-  function togglePermission(key: string): void {
-    setForm((current) => {
-      const has = current.permissions.includes(key)
-      return {
-        ...current,
-        permissions: has
-          ? current.permissions.filter((entry) => entry !== key)
-          : [...current.permissions, key],
-      }
-    })
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault()
+  async function handleSubmit(form: RoleForm): Promise<void> {
     if (busy) return
     setError(null)
     setBusy(true)
     try {
-      if (editingId === null) {
+      if (editing === null) {
         const input: CreateRoleInput = {
           key: form.key.trim(),
           name: form.name.trim(),
@@ -96,9 +73,9 @@ export function AdminRolesPage() {
           description: form.description.trim(),
           permissions: form.permissions,
         }
-        await api.updateRole(editingId, input)
+        await api.updateRole(editing.id, input)
       }
-      resetForm()
+      setDialogFor(null)
       await load()
     } catch (cause) {
       setError(getErrorMessage(cause))
@@ -114,7 +91,6 @@ export function AdminRolesPage() {
     setBusy(true)
     try {
       await api.deleteRole(role.id)
-      if (editingId === role.id) resetForm()
       await load()
     } catch (cause) {
       setError(getErrorMessage(cause))
@@ -124,28 +100,46 @@ export function AdminRolesPage() {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
-      <section>
+    <div className="space-y-6">
+      {error !== null && dialogFor === null && (
+        <p className="alert-danger" role="alert">
+          {error}
+        </p>
+      )}
+
+      <Panel
+        title={t('admin.roles.listTitle')}
+        description={t('admin.roles.listDescription')}
+        action={
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => setDialogFor('')}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t('admin.roles.add')}
+          </button>
+        }
+      >
         {loading ? (
-          <div className="card p-6">
-            <PanelSkeleton rows={3} />
-          </div>
+          <PanelSkeleton rows={3} />
         ) : roles.length === 0 ? (
-          <div className="card p-6">
-            <PanelMessage title={t('admin.roles.empty')} />
-          </div>
+          <PanelMessage title={t('admin.roles.empty')} />
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {roles.map((role) => (
-              <article key={role.id} className="card p-5">
-                <header className="flex items-start justify-between gap-4">
-                  <div>
-                    <h2 className="text-base font-semibold text-foreground">
+              <article
+                key={role.id}
+                className="rounded-xl border border-border bg-surface-elevated p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-semibold text-foreground">
                       {role.name}
                       {role.isSystem && (
                         <span className="badge badge-neutral ml-2">{t('admin.roles.system')}</span>
                       )}
-                    </h2>
+                    </h3>
                     <p className="font-mono text-xs text-muted">{role.key}</p>
                     {role.description !== null && role.description.length > 0 && (
                       <p className="mt-1 text-sm text-muted">{role.description}</p>
@@ -155,7 +149,7 @@ export function AdminRolesPage() {
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
-                      onClick={() => startEditing(role)}
+                      onClick={() => setDialogFor(role.id)}
                     >
                       {t('admin.roles.edit')}
                     </button>
@@ -168,7 +162,7 @@ export function AdminRolesPage() {
                       {t('admin.roles.delete')}
                     </button>
                   </div>
-                </header>
+                </div>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {role.permissions.length === 0 ? (
                     <span className="text-xs text-subtle">{t('admin.roles.noPermissions')}</span>
@@ -184,23 +178,89 @@ export function AdminRolesPage() {
             ))}
           </div>
         )}
-      </section>
+      </Panel>
 
-      <section>
-        <form className="card space-y-4 p-5" onSubmit={handleSubmit}>
-          <h2 className="text-sm font-semibold uppercase text-muted">
-            {editingId === null ? t('admin.roles.createTitle') : t('admin.roles.editTitle')}
-          </h2>
+      {dialogFor !== null && (
+        <RoleDialog
+          role={editing}
+          permissions={permissions}
+          busy={busy}
+          error={error}
+          onClose={() => {
+            setDialogFor(null)
+            setError(null)
+          }}
+          onSubmit={handleSubmit}
+        />
+      )}
+    </div>
+  )
+}
+
+// The create/edit form, shown in a dialog. It owns its own field state so the
+// list page stays free of form details.
+function RoleDialog({
+  role,
+  permissions,
+  busy,
+  error,
+  onClose,
+  onSubmit,
+}: {
+  role: AdminRole | null
+  permissions: AdminPermission[]
+  busy: boolean
+  error: string | null
+  onClose: () => void
+  onSubmit: (form: RoleForm) => Promise<void>
+}) {
+  const { t } = useTranslation()
+  const [form, setForm] = useState<RoleForm>(
+    role === null
+      ? EMPTY_FORM
+      : {
+          key: role.key,
+          name: role.name,
+          description: role.description ?? '',
+          permissions: role.permissions,
+        },
+  )
+
+  function togglePermission(key: string): void {
+    setForm((current) => {
+      const has = current.permissions.includes(key)
+      return {
+        ...current,
+        permissions: has
+          ? current.permissions.filter((entry) => entry !== key)
+          : [...current.permissions, key],
+      }
+    })
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault()
+    void onSubmit(form)
+  }
+
+  return (
+    <Dialog
+      title={role === null ? t('admin.roles.createTitle') : t('admin.roles.editTitle')}
+      onClose={onClose}
+      size="lg"
+    >
+      <form className="space-y-4" onSubmit={submit}>
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="role-key">
               {t('admin.roles.fields.key')}
             </label>
             <input
               id="role-key"
-              className="input"
+              className="input font-mono"
               type="text"
               required
-              disabled={editingId !== null}
+              disabled={role !== null}
               placeholder={t('admin.roles.fields.keyPlaceholder')}
               value={form.key}
               onChange={(event) => setForm({ ...form, key: event.target.value })}
@@ -219,64 +279,57 @@ export function AdminRolesPage() {
               onChange={(event) => setForm({ ...form, name: event.target.value })}
             />
           </div>
-          <div>
-            <label className="label" htmlFor="role-description">
-              {t('admin.roles.fields.description')}
-            </label>
-            <input
-              id="role-description"
-              className="input"
-              type="text"
-              value={form.description}
-              onChange={(event) => setForm({ ...form, description: event.target.value })}
-            />
-          </div>
-          <fieldset>
-            <legend className="label">{t('admin.roles.fields.permissions')}</legend>
-            <div className="space-y-2">
-              {permissions.map((permission) => (
-                <label
-                  key={permission.key}
-                  className="flex items-start gap-2 text-sm text-foreground"
-                >
-                  <input
-                    type="checkbox"
-                    className="mt-0.5 accent-primary"
-                    checked={form.permissions.includes(permission.key)}
-                    onChange={() => togglePermission(permission.key)}
-                  />
-                  <span>
-                    <span className="font-mono text-xs">{permission.key}</span>
-                    {permission.description !== null && (
-                      <span className="block text-xs text-muted">{permission.description}</span>
-                    )}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          {error !== null && (
-            <p className="alert-danger" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="flex gap-2">
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              {editingId === null ? t('admin.roles.create') : t('admin.roles.save')}
-            </button>
-            {editingId !== null && (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={busy}
-                onClick={resetForm}
+        </div>
+        <div>
+          <label className="label" htmlFor="role-description">
+            {t('admin.roles.fields.description')}
+          </label>
+          <input
+            id="role-description"
+            className="input"
+            type="text"
+            value={form.description}
+            onChange={(event) => setForm({ ...form, description: event.target.value })}
+          />
+        </div>
+        <fieldset>
+          <legend className="label">{t('admin.roles.fields.permissions')}</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {permissions.map((permission) => (
+              <label
+                key={permission.key}
+                className="flex items-start gap-2 rounded-lg border border-border bg-surface-elevated p-3 text-sm text-foreground"
               >
-                {t('admin.roles.cancel')}
-              </button>
-            )}
+                <input
+                  type="checkbox"
+                  className="mt-0.5 accent-primary"
+                  checked={form.permissions.includes(permission.key)}
+                  onChange={() => togglePermission(permission.key)}
+                />
+                <span className="min-w-0">
+                  <span className="block font-mono text-xs">{permission.key}</span>
+                  {permission.description !== null && (
+                    <span className="block text-xs text-muted">{permission.description}</span>
+                  )}
+                </span>
+              </label>
+            ))}
           </div>
-        </form>
-      </section>
-    </div>
+        </fieldset>
+        {error !== null && (
+          <p className="alert-danger" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={onClose}>
+            {t('admin.roles.cancel')}
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            {role === null ? t('admin.roles.create') : t('admin.roles.save')}
+          </button>
+        </div>
+      </form>
+    </Dialog>
   )
 }
