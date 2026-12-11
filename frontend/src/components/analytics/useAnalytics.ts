@@ -20,6 +20,7 @@ export interface AnalyticsState {
   accounts: Loadable<Account[]>
   changePeriod: (next: number) => void
   retry: () => void
+  retryAccounts: () => void
 }
 
 export function useAnalytics(): AnalyticsState {
@@ -69,5 +70,10 @@ export function useAnalytics(): AnalyticsState {
     void loadSummary(months)
   }, [loadSummary, months])
 
-  return { months, summary, accounts, changePeriod, retry }
+  const retryAccounts = useCallback((): void => {
+    setAccounts(loadingState())
+    void loadAccounts()
+  }, [loadAccounts])
+
+  return { months, summary, accounts, changePeriod, retry, retryAccounts }
 }

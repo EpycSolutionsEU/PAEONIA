@@ -461,6 +461,13 @@ export default {
       countValue_other: '{{count}} Zahlungen',
     },
   },
+  // Die konsolidierte Übersicht: die gesamte Situation auf einer Seite. Sie
+  // nutzt dieselbe deterministische Aggregation wie Dashboard und Auswertungen.
+  overview: {
+    title: 'Übersicht',
+    subtitle: 'Deine gesamte finanzielle Situation an einem Ort, im gewählten Zeitraum.',
+    allCategories: 'Alle Kategorien',
+  },
   cloud: {
     title: 'Cloud-Synchronisierung',
     subtitle: 'Führt deine Daten geräteübergreifend zusammen — sobald es sie gibt.',
@@ -483,6 +490,59 @@ export default {
       on: 'aktiviert',
       off: 'deaktiviert',
       manage: 'Im Profil verwalten',
+    },
+  },
+  // Einstellungen: Darstellung und Sprache der Oberfläche. Das sind die
+  // Einstellungen, die es auf dem Client wirklich gibt; alles Weitere wird nur
+  // verlinkt, damit hier nichts doppelt angeboten wird.
+  settings: {
+    title: 'Einstellungen',
+    subtitle: 'Wie PAEONIA aussieht und mit dir spricht.',
+    appearance: {
+      title: 'Darstellung',
+      description: 'Wirkt sofort und wird auf diesem Gerät gemerkt.',
+      themeLabel: 'Erscheinungsbild',
+      themeHint: 'Die helle oder die dunkle Oberfläche.',
+      theme: {
+        light: 'Hell',
+        dark: 'Dunkel',
+      },
+      languageLabel: 'Sprache',
+      languageHint: 'Die Sprache der Oberfläche, sofort wirksam.',
+    },
+    links: {
+      title: 'Weitere Einstellungen',
+      description: 'Die übrigen Einstellungen liegen bei dem Bereich, dem sie gehören.',
+      profile: 'Profil',
+      profileHint: 'Name, Land, Währung und Zeitzone.',
+      security: 'Sicherheit',
+      securityHint: 'Passwort, Zwei-Faktor-Anmeldung und aktive Sitzungen.',
+      cloud: 'Cloud',
+      cloudHint: 'Deine Synchronisierungs-Einstellung.',
+      data: 'Datenverwaltung',
+      dataHint: 'Alles exportieren oder deine Finanzdaten löschen.',
+    },
+  },
+  // Benachrichtigungen: eine ehrliche Seite für ein System, das es noch nicht
+  // gibt. Sie sagt das offen, statt einen immer leeren Feed zu zeigen.
+  notifications: {
+    title: 'Benachrichtigungen',
+    subtitle: 'Erinnerungen und Mitteilungen zu deinem Konto — sobald es sie gibt.',
+    status: {
+      title: 'Benachrichtigungsstatus',
+      unavailable: 'Noch nicht verfügbar',
+      description:
+        'PAEONIA hat noch kein Benachrichtigungssystem. Es wird nichts erzeugt, versendet oder hier angezeigt, deshalb bleibt diese Seite leer, statt etwas vorzutäuschen.',
+      noFeed: 'Noch gibt es hier keinen Feed, kein Postfach und keinen Zähler für Ungelesenes.',
+      today:
+        'Die einzigen Nachrichten, die PAEONIA heute verschickt, stammen aus der Anmeldung — das Bestätigen deiner E-Mail-Adresse und das Zurücksetzen eines vergessenen Passworts. Sie kommen in deinem Postfach an, nicht hier.',
+    },
+    later: {
+      title: 'Was hier erscheinen wird',
+      description: 'Sobald es Benachrichtigungen gibt, listet diese Seite Mitteilungen wie diese auf:',
+      activity: 'Kontoaktivität, zum Beispiel ein abgeschlossener Import.',
+      security: 'Sicherheitshinweise, zum Beispiel eine Anmeldung von einem neuen Gerät.',
+      reminders: 'Erinnerungen, zum Beispiel eine fällige wiederkehrende Zahlung.',
     },
   },
   agent: {

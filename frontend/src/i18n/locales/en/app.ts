@@ -457,6 +457,13 @@ export default {
       countValue_other: '{{count}} payments',
     },
   },
+  // The consolidated overview: the whole situation on one page. It reuses the
+  // same deterministic aggregation the dashboard and the analytics pages use.
+  overview: {
+    title: 'Overview',
+    subtitle: 'Your whole financial situation in one place, over the selected period.',
+    allCategories: 'All categories',
+  },
   cloud: {
     title: 'Cloud synchronisation',
     subtitle: 'Brings your data together across devices — once it exists.',
@@ -478,6 +485,59 @@ export default {
       on: 'enabled',
       off: 'disabled',
       manage: 'Manage in profile',
+    },
+  },
+  // Settings: the appearance and language of the interface. These are the
+  // settings that genuinely exist on the client; the rest are only linked to,
+  // so nothing is offered here twice.
+  settings: {
+    title: 'Settings',
+    subtitle: 'How PAEONIA looks and speaks to you.',
+    appearance: {
+      title: 'Appearance',
+      description: 'Applies immediately and is remembered on this device.',
+      themeLabel: 'Theme',
+      themeHint: 'The light or the dark interface.',
+      theme: {
+        light: 'Light',
+        dark: 'Dark',
+      },
+      languageLabel: 'Language',
+      languageHint: 'The interface language, in effect right away.',
+    },
+    links: {
+      title: 'More settings',
+      description: 'The remaining settings live with the area that owns them.',
+      profile: 'Profile',
+      profileHint: 'Name, country, currency and time zone.',
+      security: 'Security',
+      securityHint: 'Password, two-factor sign-in and active sessions.',
+      cloud: 'Cloud',
+      cloudHint: 'Your synchronisation preference.',
+      data: 'Data management',
+      dataHint: 'Export everything or delete your financial data.',
+    },
+  },
+  // Notifications: an honest page for a system that does not exist yet. It
+  // states that plainly instead of showing a feed that would always be empty.
+  notifications: {
+    title: 'Notifications',
+    subtitle: 'Reminders and messages about your account — once they exist.',
+    status: {
+      title: 'Notification status',
+      unavailable: 'Not available yet',
+      description:
+        'PAEONIA has no notification system yet. Nothing is generated, sent or shown here, so this page stays empty instead of pretending otherwise.',
+      noFeed: 'No feed, no inbox and no unread counter exist here yet.',
+      today:
+        'The only messages PAEONIA sends today come from the sign-in process — confirming your e-mail address and resetting a forgotten password. They arrive in your inbox, not here.',
+    },
+    later: {
+      title: 'What will appear here',
+      description: 'Once notifications exist, this page will list messages such as these:',
+      activity: 'Account activity, for example a finished import.',
+      security: 'Security notices, for example a sign-in from a new device.',
+      reminders: 'Reminders, for example a recurring payment that is due.',
     },
   },
   agent: {

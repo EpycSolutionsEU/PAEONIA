@@ -27,11 +27,14 @@ import { DataPage } from './pages/DataPage'
 import { InsightsPage } from './pages/InsightsPage'
 import { LoginPage } from './pages/LoginPage'
 import { MfaChallengePage } from './pages/MfaChallengePage'
+import { NotificationsPage } from './pages/NotificationsPage'
 import { OauthCallbackPage } from './pages/OauthCallbackPage'
+import { OverviewPage } from './pages/OverviewPage'
 import { PlannedPage } from './pages/PlannedPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { SecurityPage } from './pages/SecurityPage'
+import { SettingsPage } from './pages/SettingsPage'
 import { TransactionsPage } from './pages/TransactionsPage'
 import { VerifyEmailPage } from './pages/VerifyEmailPage'
 
@@ -61,7 +64,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
           {/* Overview */}
-          <Route path="overview" element={<PlannedPage />} />
+          <Route path="overview" element={<OverviewPage />} />
           {/* Finances */}
           <Route path="accounts" element={<AccountsPage />} />
           <Route path="accounts/:id" element={<AccountDetailPage />} />
@@ -90,9 +93,9 @@ export default function App() {
           <Route path="cloud/services" element={<PlannedPage />} />
           {/* Account */}
           <Route path="account" element={<AccountPage />} />
-          <Route path="settings" element={<PlannedPage />} />
+          <Route path="settings" element={<SettingsPage />} />
           <Route path="security" element={<SecurityPage />} />
-          <Route path="notifications" element={<PlannedPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
         </Route>
       </Route>
       <Route element={<RequireAdmin />}>

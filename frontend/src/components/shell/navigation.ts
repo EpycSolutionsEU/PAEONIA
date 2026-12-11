@@ -59,7 +59,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     labelKey: 'app.shell.groups.overview',
     items: [
       { to: '/', labelKey: 'app.shell.nav.dashboard', icon: LayoutDashboard },
-      { to: '/overview', labelKey: 'app.shell.nav.overview', icon: ChartSpline, planned: true },
+      { to: '/overview', labelKey: 'app.shell.nav.overview', icon: ChartSpline },
     ],
   },
   {
@@ -117,9 +117,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     labelKey: 'app.shell.groups.account',
     items: [
       { to: '/account', labelKey: 'app.shell.nav.profile', icon: UserRound },
-      { to: '/settings', labelKey: 'app.shell.nav.settings', icon: Settings, planned: true },
+      { to: '/settings', labelKey: 'app.shell.nav.settings', icon: Settings },
       { to: '/security', labelKey: 'app.shell.nav.security', icon: ShieldCheck },
-      { to: '/notifications', labelKey: 'app.shell.nav.notifications', icon: Bell, planned: true },
+      { to: '/notifications', labelKey: 'app.shell.nav.notifications', icon: Bell },
     ],
   },
 ]
