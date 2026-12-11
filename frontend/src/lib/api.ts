@@ -441,6 +441,10 @@ export interface DashboardSummary {
   recurring: RecurringPayment[]
 }
 
+// The analytics area returns the same deterministic aggregation as the
+// dashboard, but with the category and recurring lists left untrimmed.
+export type AnalyticsSummary = DashboardSummary
+
 // --- Data management --------------------------------------------------------
 
 // An honest inventory of the financial data an account holds, counted on read.
@@ -1002,6 +1006,12 @@ export const api = {
   // Dashboard
   getDashboard(months?: number): Promise<{ summary: DashboardSummary }> {
     return request('/dashboard', { query: { months } })
+  },
+
+  // Analysis over the same aggregation, with the full category and recurring
+  // lists instead of the dashboard's compact view.
+  getAnalytics(months?: number): Promise<{ summary: AnalyticsSummary }> {
+    return request('/analytics', { query: { months } })
   },
 
   // PAEONIA Financial Agent. The agent is read-only: these routes read and

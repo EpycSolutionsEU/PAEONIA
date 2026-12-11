@@ -13,6 +13,10 @@ import { AdminProvidersPage } from './pages/admin/AdminProvidersPage'
 import { AdminRolesPage } from './pages/admin/AdminRolesPage'
 import { AdminUsersPage } from './pages/admin/AdminUsersPage'
 import { AgentPage } from './pages/AgentPage'
+import { AnalyticsCashflowPage } from './pages/AnalyticsCashflowPage'
+import { AnalyticsCategoriesPage } from './pages/AnalyticsCategoriesPage'
+import { AnalyticsDevelopmentPage } from './pages/AnalyticsDevelopmentPage'
+import { AnalyticsRecurringPage } from './pages/AnalyticsRecurringPage'
 import { ConfirmEmailPage } from './pages/ConfirmEmailPage'
 import { CloudPage } from './pages/CloudPage'
 import { DashboardPage } from './pages/DashboardPage'
@@ -63,13 +67,13 @@ export default function App() {
           <Route path="accounts/:id" element={<AccountDetailPage />} />
           <Route path="transactions" element={<TransactionsPage />} />
           <Route path="transfers" element={<PlannedPage />} />
-          <Route path="recurring" element={<PlannedPage />} />
+          <Route path="recurring" element={<AnalyticsRecurringPage />} />
           <Route path="contracts" element={<PlannedPage />} />
           {/* Analytics */}
           <Route path="insights" element={<InsightsPage />} />
-          <Route path="analytics/cashflow" element={<PlannedPage />} />
-          <Route path="analytics/categories" element={<PlannedPage />} />
-          <Route path="analytics/development" element={<PlannedPage />} />
+          <Route path="analytics/cashflow" element={<AnalyticsCashflowPage />} />
+          <Route path="analytics/categories" element={<AnalyticsCategoriesPage />} />
+          <Route path="analytics/development" element={<AnalyticsDevelopmentPage />} />
           <Route path="analytics/reports" element={<PlannedPage />} />
           {/* Intelligence */}
           <Route path="agent" element={<AgentPage />} />

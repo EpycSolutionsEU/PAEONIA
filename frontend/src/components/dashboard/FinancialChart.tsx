@@ -29,6 +29,10 @@ interface FinancialChartProps {
   currency: string
   status: SectionStatus
   onRetry: () => void
+  // Optional panel heading. The dashboard keeps the default wording; the
+  // cash flow page labels the same plot for its own context.
+  title?: string
+  description?: string
   className?: string
 }
 
@@ -37,14 +41,16 @@ export function FinancialChart({
   currency,
   status,
   onRetry,
+  title,
+  description,
   className,
 }: FinancialChartProps) {
   const { t } = useTranslation()
 
   return (
     <Panel
-      title={t('app.dashboard.chart.title')}
-      description={t('app.dashboard.chart.description')}
+      title={title ?? t('app.dashboard.chart.title')}
+      description={description ?? t('app.dashboard.chart.description')}
       className={className}
     >
       {status === 'loading' ? (

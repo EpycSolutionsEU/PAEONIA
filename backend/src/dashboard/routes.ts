@@ -24,8 +24,10 @@ export function registerDashboardRoutes(app: FastifyInstance, context: AppContex
   })
 }
 
-function readMonths(raw: string | undefined): number {
-  if (raw === undefined) return DEFAULT_MONTHS
+// Reads and bounds the `months` query parameter. Shared with the analytics
+// route so both areas interpret the period identically.
+export function readMonths(raw: string | undefined, fallback: number = DEFAULT_MONTHS): number {
+  if (raw === undefined) return fallback
   const value = Number(raw)
   if (!Number.isInteger(value) || value < 1) {
     throw new ValidationError('"months" must be a positive integer.')

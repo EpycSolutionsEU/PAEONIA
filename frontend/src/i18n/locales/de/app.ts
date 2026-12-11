@@ -418,6 +418,49 @@ export default {
       net: 'Netto',
     },
   },
+  // Der eigene Auswertungs-Bereich. Jede Seite nutzt dieselbe deterministische
+  // Aggregation wie das Dashboard, zeigt sie aber vollständig und über einen
+  // wählbaren Zeitraum.
+  analytics: {
+    periodLabel: 'Zeitraum',
+    periodMonths_one: '{{count}}M',
+    periodMonths_other: '{{count}}M',
+    noAccounts: 'Noch keine Konten',
+    noAccountsHint: 'Lege ein Konto und ein paar Buchungen an, dann erscheinen hier deine Auswertungen.',
+    addAccount: 'Konto hinzufügen',
+    cashflow: {
+      title: 'Cashflow',
+      subtitle: 'Einnahmen, Ausgaben und Netto-Bewegung im gewählten Zeitraum.',
+      income: 'Einnahmen',
+      expenses: 'Ausgaben',
+      net: 'Netto-Cashflow',
+      chartTitle: 'Einnahmen, Ausgaben und Netto',
+      chartDescription:
+        'Wie sich Einnahmen, Ausgaben und die Netto-Bewegung über den Zeitraum entwickelt haben.',
+    },
+    categories: {
+      title: 'Kategorien',
+      subtitle: 'Wohin die Ausgaben im gewählten Zeitraum geflossen sind.',
+      totalExpenses: 'Gesamtausgaben',
+      countLabel: 'Kategorien',
+      countValue_one: '{{count}} Kategorie',
+      countValue_other: '{{count}} Kategorien',
+      breakdownTitle: 'Ausgaben nach Kategorie',
+      breakdownDescription: 'Jede Kategorie des Zeitraums mit ihrem Anteil an den Ausgaben.',
+    },
+    development: {
+      title: 'Finanzielle Entwicklung',
+      subtitle: 'Wie sich dein Gesamtvermögen über den gewählten Zeitraum entwickelt hat.',
+    },
+    recurring: {
+      title: 'Wiederkehrende Zahlungen',
+      subtitle: 'Zahlungen, die mit stabilem Betrag im gewählten Zeitraum auftauchen.',
+      expensesLabel: 'Wiederkehrende Ausgaben',
+      incomeLabel: 'Wiederkehrende Einnahmen',
+      countValue_one: '{{count}} Zahlung',
+      countValue_other: '{{count}} Zahlungen',
+    },
+  },
   cloud: {
     title: 'Cloud-Synchronisierung',
     subtitle: 'Führt deine Daten geräteübergreifend zusammen — sobald es sie gibt.',

@@ -416,6 +416,47 @@ export default {
       net: 'Net',
     },
   },
+  // The dedicated analytics area. Each page reuses the dashboard's deterministic
+  // aggregation but presents it in full, over a selectable period.
+  analytics: {
+    periodLabel: 'Period',
+    periodMonths_one: '{{count}}M',
+    periodMonths_other: '{{count}}M',
+    noAccounts: 'No accounts yet',
+    noAccountsHint: 'Add an account and a few bookings, and your analyses appear here.',
+    addAccount: 'Add account',
+    cashflow: {
+      title: 'Cash flow',
+      subtitle: 'Income, expenses and net movement over the selected period.',
+      income: 'Income',
+      expenses: 'Expenses',
+      net: 'Net cash flow',
+      chartTitle: 'Income, expenses and net',
+      chartDescription: 'How income, expenses and the net movement developed over the period.',
+    },
+    categories: {
+      title: 'Categories',
+      subtitle: 'Where the expenses of the selected period went.',
+      totalExpenses: 'Total expenses',
+      countLabel: 'Categories',
+      countValue_one: '{{count}} category',
+      countValue_other: '{{count}} categories',
+      breakdownTitle: 'Expenses by category',
+      breakdownDescription: 'Every category of the period with its share of the expenses.',
+    },
+    development: {
+      title: 'Financial development',
+      subtitle: 'How your total balance moved over the selected period.',
+    },
+    recurring: {
+      title: 'Recurring payments',
+      subtitle: 'Payments that repeat with a stable amount over the selected period.',
+      expensesLabel: 'Recurring expenses',
+      incomeLabel: 'Recurring income',
+      countValue_one: '{{count}} payment',
+      countValue_other: '{{count}} payments',
+    },
+  },
   cloud: {
     title: 'Cloud synchronisation',
     subtitle: 'Brings your data together across devices — once it exists.',

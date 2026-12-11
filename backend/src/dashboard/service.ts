@@ -38,6 +38,12 @@ export interface CategoryRow {
 
 const MAX_CATEGORIES = 8
 
+// The analytics area presents the same aggregation as the dashboard, but as a
+// dedicated analysis instead of a compact overview: its lists are not trimmed
+// to the dashboard's panel size. The generous caps only guard against
+// pathological data and are far above what a personal account holds.
+const MAX_ANALYTICS_CATEGORIES = 50
+
 // The primary currency the period figures are reported in. PAEONIA has no
 // exchange rates, so amounts of different currencies are never added together;
 // the currency that covers the most active accounts wins. The ordering matches
@@ -230,6 +236,7 @@ export interface RecurringCandidate {
 const MIN_RECURRING_MONTHS = 3
 const RECURRING_AMOUNT_TOLERANCE = 0.5
 const MAX_RECURRING_PAYMENTS = 6
+const MAX_ANALYTICS_RECURRING = 50
 
 // Finds the payments that repeat with a stable amount over several months.
 //
@@ -336,11 +343,44 @@ function medianOf(values: readonly number[]): number {
   return sorted[middle] ?? 0
 }
 
+// The compact dashboard view: the category and recurring lists are trimmed so
+// the panels stay in balance with the charts beside them.
 export async function getDashboardSummary(
   pool: Db,
   userId: string,
   monthCount: number,
   today: Date = new Date(),
+): Promise<PublicDashboardSummary> {
+  return aggregateSummary(pool, userId, monthCount, today, MAX_CATEGORIES, MAX_RECURRING_PAYMENTS)
+}
+
+// The same aggregation for the analytics area, with the untrimmed lists. The
+// figures are identical to the dashboard's; only the display caps differ.
+export async function getAnalyticsSummary(
+  pool: Db,
+  userId: string,
+  monthCount: number,
+  today: Date = new Date(),
+): Promise<PublicDashboardSummary> {
+  return aggregateSummary(
+    pool,
+    userId,
+    monthCount,
+    today,
+    MAX_ANALYTICS_CATEGORIES,
+    MAX_ANALYTICS_RECURRING,
+  )
+}
+
+// The shared aggregation both summaries are derived from. Every figure comes
+// straight from the user's own accounts and transactions.
+async function aggregateSummary(
+  pool: Db,
+  userId: string,
+  monthCount: number,
+  today: Date,
+  categoryLimit: number,
+  recurringLimit: number,
 ): Promise<PublicDashboardSummary> {
   const period = resolvePeriod(monthCount, today)
   const currency = await resolvePrimaryCurrency(pool, userId)
@@ -358,7 +398,7 @@ export async function getDashboardSummary(
     period.from,
     period.to,
     currency,
-    MAX_CATEGORIES,
+    categoryLimit,
   ])
 
   const categories: PublicDashboardCategory[] = categoryResult.rows.map((row) => ({
@@ -380,7 +420,7 @@ export async function getDashboardSummary(
     monthly: series,
     categories,
     balance: buildBalanceSeries(period.months, openingResult.rows[0]?.opening ?? '0.00', netResult.rows),
-    recurring: detectRecurringPayments(recurringResult.rows),
+    recurring: detectRecurringPayments(recurringResult.rows, recurringLimit),
   }
 }
 

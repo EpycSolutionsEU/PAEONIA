@@ -127,6 +127,27 @@ test('detectRecurringPayments finds a monthly subscription', () => {
   })
 })
 
+test('detectRecurringPayments returns the largest repeats first and honours the limit', () => {
+  const recurring = detectRecurringPayments(
+    [
+      { label: 'Netflix', category: 'Streaming', amount: '-12.99', bookedAt: '2026-01-05' },
+      { label: 'Netflix', category: 'Streaming', amount: '-12.99', bookedAt: '2026-02-05' },
+      { label: 'Netflix', category: 'Streaming', amount: '-12.99', bookedAt: '2026-03-05' },
+      { label: 'Spotify', category: 'Streaming', amount: '-9.99', bookedAt: '2026-01-08' },
+      { label: 'Spotify', category: 'Streaming', amount: '-9.99', bookedAt: '2026-02-08' },
+      { label: 'Spotify', category: 'Streaming', amount: '-9.99', bookedAt: '2026-03-08' },
+      { label: 'Miete', category: 'Housing', amount: '-800.00', bookedAt: '2026-01-01' },
+      { label: 'Miete', category: 'Housing', amount: '-800.00', bookedAt: '2026-02-01' },
+      { label: 'Miete', category: 'Housing', amount: '-800.00', bookedAt: '2026-03-01' },
+    ],
+    2,
+  )
+  assert.deepEqual(
+    recurring.map((payment) => payment.label),
+    ['Miete', 'Netflix'],
+  )
+})
+
 test('detectRecurringPayments ignores payments with unstable amounts', () => {
   const recurring = detectRecurringPayments([
     { label: 'Supermarkt', category: 'Food', amount: '-20.00', bookedAt: '2026-01-09' },
