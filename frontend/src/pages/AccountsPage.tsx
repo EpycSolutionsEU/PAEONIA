@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import { Plus, Upload, X } from 'lucide-react'
+import { Landmark, Plus, Upload, X } from 'lucide-react'
 import { api, getErrorMessage } from '../lib/api'
 import type { Account, BankingOverview } from '../lib/api'
 import { formatAmount } from '../lib/format'
@@ -133,53 +133,63 @@ export function AccountsPage() {
         </p>
       )}
 
-      <section className="card p-5" aria-label={t('profile.accounts.totalBalance')}>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-xs font-medium uppercase tracking-wide text-subtle">
-              {t('profile.accounts.totalBalance')}
-            </p>
-            {primary === undefined ? (
-              <p className="mt-1.5 text-lg font-medium text-muted">{t('profile.accounts.empty')}</p>
-            ) : (
-              <>
-                <p className="tabular mt-1 text-3xl font-semibold tracking-tight text-foreground">
-                  {formatAmount(primary.total, primary.currency)}
-                </p>
-                <p className="mt-1 text-xs text-subtle">
-                  {t('profile.accounts.acrossAccounts', { count: primary.accounts })}
-                </p>
-              </>
-            )}
-          </div>
-        </div>
+      <section className="card overflow-hidden" aria-label={t('profile.accounts.totalBalance')}>
+        <div className="relative p-6">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 left-0 h-48 w-72 rounded-full bg-primary/20 blur-3xl"
+          />
+          <p className="relative text-xs font-medium uppercase tracking-wide text-subtle">
+            {t('profile.accounts.totalBalance')}
+          </p>
+          {primary === undefined ? (
+            <p className="relative mt-3 text-base text-muted">{t('profile.accounts.empty')}</p>
+          ) : (
+            <>
+              <p className="tabular relative mt-3 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+                {formatAmount(primary.total, primary.currency)}
+              </p>
+              <p className="relative mt-2 text-sm text-muted">
+                {t('profile.accounts.acrossAccounts', { count: primary.accounts })}
+              </p>
+            </>
+          )}
 
-        {groups.length > 1 && (
-          <>
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {groups.slice(1).map((group) => (
-                <li
-                  key={group.currency}
-                  className="rounded-lg border border-border bg-surface-muted/50 px-3 py-1.5 text-sm"
-                >
-                  <span className="tabular font-medium text-foreground">
-                    {formatAmount(group.total, group.currency)}
-                  </span>
-                  <span className="ml-1.5 text-xs text-subtle">{group.currency}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-xs text-subtle">{t('profile.accounts.mixedCurrency')}</p>
-          </>
-        )}
+          {groups.length > 1 && (
+            <div className="relative mt-5">
+              <p className="text-xs font-medium uppercase tracking-wide text-subtle">
+                {t('profile.accounts.otherBalances')}
+              </p>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {groups.slice(1).map((group) => (
+                  <li
+                    key={group.currency}
+                    className="tabular rounded-full border border-border bg-surface-muted px-3 py-1 text-xs text-muted"
+                  >
+                    {group.currency} {formatAmount(group.total, group.currency)}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-subtle">{t('profile.accounts.mixedCurrency')}</p>
+            </div>
+          )}
+        </div>
       </section>
 
       <Panel title={t('profile.accounts.sectionActive')}>
         {loading ? (
           <PanelSkeleton rows={3} />
         ) : activeAccounts.length === 0 ? (
-          <div className="py-8 text-center">
-            <p className="text-sm font-medium text-muted">{t('profile.accounts.empty')}</p>
+          <div className="py-10 text-center">
+            <span
+              aria-hidden="true"
+              className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/15 text-primary"
+            >
+              <Landmark className="h-6 w-6" />
+            </span>
+            <p className="mx-auto mt-4 max-w-sm text-sm text-muted">
+              {t('profile.accounts.empty')}
+            </p>
             <button type="button" className="btn btn-primary mt-4" onClick={() => setDialogOpen(true)}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               {t('profile.accounts.addAccount')}

@@ -103,23 +103,29 @@ export function AccountDetailPage() {
         </Panel>
       ) : value !== null ? (
         <>
-          <section className="card p-5" aria-label={t('profile.accounts.balance')}>
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-xs font-medium uppercase tracking-wide text-subtle">
-                  {t('profile.accounts.balance')}
-                </p>
-                <p className="tabular mt-1 text-3xl font-semibold tracking-tight text-foreground">
-                  {formatAmount(value.balance, value.currency)}
-                </p>
-                {value.availableBalance !== null && (
-                  <p className="tabular mt-1 text-xs text-subtle">
-                    {t('profile.accounts.availableBalance')}{' '}
-                    {formatAmount(value.availableBalance, value.currency)}
+          <section className="card overflow-hidden" aria-label={t('profile.accounts.balance')}>
+            <div className="relative p-6">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 left-0 h-48 w-72 rounded-full bg-primary/20 blur-3xl"
+              />
+              <div className="relative flex flex-wrap items-end justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium uppercase tracking-wide text-subtle">
+                    {t('profile.accounts.balance')}
                   </p>
-                )}
+                  <p className="tabular mt-3 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+                    {formatAmount(value.balance, value.currency)}
+                  </p>
+                  {value.availableBalance !== null && (
+                    <p className="tabular mt-2 text-sm text-muted">
+                      {t('profile.accounts.availableBalance')}{' '}
+                      {formatAmount(value.availableBalance, value.currency)}
+                    </p>
+                  )}
+                </div>
+                <AccountBadges account={value} />
               </div>
-              <AccountBadges account={value} />
             </div>
           </section>
 

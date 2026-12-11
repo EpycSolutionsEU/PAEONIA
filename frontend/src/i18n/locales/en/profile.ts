@@ -88,6 +88,7 @@ export default {
     totalBalance: 'Total balance',
     acrossAccounts_one: 'across {{count}} account',
     acrossAccounts_other: 'across {{count}} accounts',
+    otherBalances: 'Other currencies',
     mixedCurrency: 'Accounts use more than one currency; each currency stays separate.',
     sectionActive: 'Active accounts',
     sectionArchived: 'Archived accounts',

@@ -89,6 +89,7 @@ export default {
     totalBalance: 'Gesamtsaldo',
     acrossAccounts_one: 'über {{count}} Konto',
     acrossAccounts_other: 'über {{count}} Konten',
+    otherBalances: 'Weitere Währungen',
     mixedCurrency:
       'Die Konten verwenden mehr als eine Währung; jede Währung bleibt für sich.',
     sectionActive: 'Aktive Konten',
