@@ -171,12 +171,16 @@ export function DashboardPage() {
         onPeriodChange={changePeriod}
         hasAccounts
       />
-      <QuickActions />
       <FinancialOverview
         accounts={activeAccounts}
         totals={summary.data?.totals ?? null}
+        balance={summary.data?.balance ?? []}
+        currency={summaryCurrency}
         months={months}
+        status={summary.status}
+        onRetry={reloadSummary}
       />
+      <QuickActions />
       <div className="grid gap-6 xl:grid-cols-3">
         <FinancialChart
           months={summary.data?.monthly ?? []}

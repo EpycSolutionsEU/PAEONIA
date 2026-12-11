@@ -10,21 +10,21 @@ export function DashboardLoadingState() {
     <div className="space-y-6" role="status" aria-live="polite">
       <span className="sr-only">{t('app.dashboard.loading')}</span>
 
+      {/* Hero: total balance, balance development and the period tiles. */}
       <div className="card overflow-hidden">
-        <div className="grid lg:grid-cols-12">
-          <div className="space-y-3 border-b border-border p-6 lg:col-span-5 lg:border-b-0 lg:border-r">
-            <div className="h-3 w-28 animate-pulse rounded bg-surface-elevated" />
-            <div className="h-9 w-48 animate-pulse rounded bg-surface-elevated" />
-            <div className="h-3 w-36 animate-pulse rounded bg-surface-elevated" />
-          </div>
-          <div className="grid grid-cols-2 gap-4 p-5 lg:col-span-7">
-            {[0, 1, 2, 3].map((tile) => (
-              <div
-                key={tile}
-                className="h-[92px] animate-pulse rounded-xl border border-border bg-surface-muted/60"
-              />
-            ))}
-          </div>
+        <div className="p-6">
+          <div className="h-3 w-28 animate-pulse rounded bg-surface-elevated" />
+          <div className="mt-3 h-10 w-56 animate-pulse rounded bg-surface-elevated" />
+          <div className="mt-2 h-3 w-36 animate-pulse rounded bg-surface-elevated" />
+          <div className="mt-6 h-56 animate-pulse rounded-lg bg-surface-elevated sm:h-64" />
+        </div>
+        <div className="grid grid-cols-1 divide-y divide-border border-t border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {[0, 1, 2].map((tile) => (
+            <div key={tile} className="p-5 lg:p-6">
+              <div className="h-3 w-20 animate-pulse rounded bg-surface-elevated" />
+              <div className="mt-3 h-5 w-24 animate-pulse rounded bg-surface-elevated" />
+            </div>
+          ))}
         </div>
       </div>
 
@@ -33,6 +33,15 @@ export function DashboardLoadingState() {
           <div className="h-52 animate-pulse rounded-lg bg-surface-elevated sm:h-60" />
         </Panel>
         <Panel title={t('app.dashboard.insights.title')}>
+          <PanelSkeleton rows={4} />
+        </Panel>
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-3">
+        <Panel title={t('app.dashboard.transactions.title')} className="xl:col-span-2">
+          <PanelSkeleton rows={6} />
+        </Panel>
+        <Panel title={t('app.dashboard.accounts.title')}>
           <PanelSkeleton rows={4} />
         </Panel>
       </div>
