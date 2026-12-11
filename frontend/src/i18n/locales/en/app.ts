@@ -305,11 +305,12 @@ export default {
       requiredColumns: 'Required: date, amount',
       optionalColumns: 'Optional: description, counterparty, category',
       date: 'Date',
-      dateFormats: 'YYYY-MM-DD, DD.MM.YYYY, DD/MM/YYYY or DD.MM.YY',
+      dateFormats: 'YYYY-MM-DD, DD.MM.YYYY, DD/MM/YYYY or DD.MM.YY — a time after it is ignored.',
       amount: 'Amount',
       amountFormats: '1234.56 or 1.234,56; a minus sign marks an expense.',
       headers: 'Header names',
-      headersNote: 'German and English headers are recognised (e.g. Datum/Betrag or date/amount).',
+      headersNote:
+        'German and English headers are recognised — including extended names such as "Datum des Beginns" or "Betrag in EUR".',
       pdf: 'PDF statements',
       pdfNote:
         'Lines that start with a date are read. The amount must have decimal places; balance and carry-forward lines are skipped.',

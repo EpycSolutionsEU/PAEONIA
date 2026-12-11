@@ -307,11 +307,12 @@ export default {
       requiredColumns: 'Pflicht: date, amount',
       optionalColumns: 'Optional: description, counterparty, category',
       date: 'Datum',
-      dateFormats: 'JJJJ-MM-TT, TT.MM.JJJJ, TT/MM/JJJJ oder TT.MM.JJ',
+      dateFormats: 'JJJJ-MM-TT, TT.MM.JJJJ, TT/MM/JJJJ oder TT.MM.JJ — eine Uhrzeit dahinter wird ignoriert.',
       amount: 'Betrag',
       amountFormats: '1234.56 oder 1.234,56; ein Minuszeichen kennzeichnet eine Ausgabe.',
       headers: 'Spaltennamen',
-      headersNote: 'Deutsche und englische Bezeichnungen werden erkannt (z. B. Datum/Betrag oder date/amount).',
+      headersNote:
+        'Deutsche und englische Bezeichnungen werden erkannt — auch erweiterte Namen wie „Datum des Beginns" oder „Betrag in EUR".',
       pdf: 'PDF-Kontoauszüge',
       pdfNote:
         'Ausgewertet werden Zeilen, die mit einem Datum beginnen. Der Betrag braucht Nachkommastellen; Saldo- und Übertragszeilen werden übersprungen.',

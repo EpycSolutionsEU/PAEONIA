@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import ExcelJS from 'exceljs'
-import { detectDelimiter, parseTransactionCsv } from '../src/import/csv.js'
+import { detectDelimiter, parseDate, parseTransactionCsv } from '../src/import/csv.js'
 import { detectImportFormat } from '../src/import/detect.js'
 import { parseStatementText } from '../src/import/pdf.js'
 import { decodeBytes } from '../src/import/text.js'
@@ -57,6 +57,36 @@ test('parseTransactionCsv reads a semicolon file with German headers', () => {
     counterparty: null,
     category: null,
   })
+})
+
+test('parseDate tolerates a trailing time component', () => {
+  assert.equal(parseDate('2026-01-06 23:26:24'), '2026-01-06')
+  assert.equal(parseDate('2026-01-06T23:26:24Z'), '2026-01-06')
+  assert.equal(parseDate('06.01.2026 23:26'), '2026-01-06')
+  assert.equal(parseDate('not a date 23:26'), null)
+})
+
+test('parseTransactionCsv reads a Revolut export with timestamped dates', () => {
+  // Revolut names its date columns with extra wording ("Datum des Beginns")
+  // and dates every booking with a time. A cancelled booking has no completion
+  // timestamp, so the start date has to carry it.
+  const csv = [
+    'Art,Produkt,Datum des Beginns,Datum des Abschlusses,Beschreibung,Betrag,Gebühr,Währung,Status,Kontostand',
+    "Kartenbezahlung,Giro,2026-01-06 23:26:35,2026-01-07 09:45:18,McDonald's,-13.24,0.00,EUR,ABGESCHLOSSEN,1.00",
+    'Kartenbezahlung,Giro,2026-02-08 15:51:23,,Canva,-1.20,0.00,EUR,STORNIERT,',
+  ].join('\n')
+  const result = parseTransactionCsv(csv)
+  assert.equal(result.errors.length, 0)
+  assert.deepEqual(result.rows[0], {
+    line: 2,
+    bookedAt: '2026-01-06',
+    amount: '-13.24',
+    description: "McDonald's",
+    counterparty: null,
+    category: null,
+  })
+  assert.equal(result.rows[1]?.bookedAt, '2026-02-08')
+  assert.equal(result.rows[1]?.amount, '-1.20')
 })
 
 test('parseStatementText reads dated statement lines', () => {

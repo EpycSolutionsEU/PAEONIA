@@ -164,15 +164,42 @@ function normalizeHeader(value: string): string {
     .replace(/[^a-z0-9]/g, '')
 }
 
+// Maps a header row to the known fields. Exact names win first, so a longer
+// header is never mistaken for a shorter alias (a value-date column must not be
+// read as the amount). Fields still unset afterwards fall back to a prefix
+// match, which covers headers that carry extra wording such as
+// "Datum des Beginns" or "Betrag in EUR". A column is only ever assigned to one
+// field.
 function mapHeader(headerRow: string[]): Partial<Record<FieldName, number>> {
   const normalized = headerRow.map(normalizeHeader)
   const mapping: Partial<Record<FieldName, number>> = {}
-  for (const [field, aliases] of Object.entries(HEADER_ALIASES) as [FieldName, string[]][]) {
-    const position = normalized.findIndex((value) => aliases.includes(value))
+  const claimed = new Set<number>()
+  const fields = Object.keys(HEADER_ALIASES) as FieldName[]
+
+  for (const field of fields) {
+    const aliases = HEADER_ALIASES[field]
+    const position = normalized.findIndex(
+      (value, index) => !claimed.has(index) && aliases.includes(value),
+    )
     if (position >= 0) {
       mapping[field] = position
+      claimed.add(position)
     }
   }
+
+  for (const field of fields) {
+    if (mapping[field] !== undefined) continue
+    const aliases = HEADER_ALIASES[field]
+    const position = normalized.findIndex(
+      (value, index) =>
+        !claimed.has(index) && aliases.some((alias) => value.startsWith(alias)),
+    )
+    if (position >= 0) {
+      mapping[field] = position
+      claimed.add(position)
+    }
+  }
+
   return mapping
 }
 
@@ -207,21 +234,30 @@ function isValidIsoDate(iso: string): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === iso
 }
 
+// A trailing time component is accepted and dropped: several banks date a
+// booking with a full timestamp (`2026-01-06 23:26:24`) and the import only
+// needs the calendar day behind it.
+const TIME_SUFFIX = String.raw`(?:[ T]\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?`
+const ISO_DATE = new RegExp(String.raw`^(\d{4})-(\d{2})-(\d{2})${TIME_SUFFIX}$`)
+const EURO_DATE = new RegExp(String.raw`^(\d{1,2})[./](\d{1,2})[./](\d{4})${TIME_SUFFIX}$`)
+const EURO_DATE_SHORT = new RegExp(String.raw`^(\d{1,2})[./](\d{1,2})[./](\d{2})${TIME_SUFFIX}$`)
+
 // Parses ISO (`YYYY-MM-DD`) and European (`DD.MM.YYYY`, `DD/MM/YYYY`,
-// `DD.MM.YY`) dates into an ISO date string, or `null` when invalid.
+// `DD.MM.YY`) dates into an ISO date string, or `null` when invalid. An
+// optional time after the date is tolerated and ignored.
 export function parseDate(raw: string): string | null {
   const value = raw.trim()
-  let match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  let match = ISO_DATE.exec(value)
   if (match) {
     const iso = `${match[1]}-${match[2]}-${match[3]}`
     return isValidIsoDate(iso) ? iso : null
   }
-  match = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/.exec(value)
+  match = EURO_DATE.exec(value)
   if (match) {
     const iso = `${match[3]}-${pad2(match[2] ?? '')}-${pad2(match[1] ?? '')}`
     return isValidIsoDate(iso) ? iso : null
   }
-  match = /^(\d{1,2})[./](\d{1,2})[./](\d{2})$/.exec(value)
+  match = EURO_DATE_SHORT.exec(value)
   if (match) {
     const iso = `20${match[3]}-${pad2(match[2] ?? '')}-${pad2(match[1] ?? '')}`
     return isValidIsoDate(iso) ? iso : null
