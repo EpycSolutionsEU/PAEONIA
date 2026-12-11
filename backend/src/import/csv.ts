@@ -1,11 +1,13 @@
 // CSV parsing helpers for transaction import.
 //
 // The parser is intentionally small and dependency-free. It handles quoted
-// fields, escaped quotes, comma separators and CRLF/LF line endings, and maps a
-// flexible set of (German and English) column headers.
+// fields, escaped quotes, CRLF/LF line endings and the separators bank exports
+// use (comma, semicolon, tab), and maps a flexible set of (German and English)
+// column headers.
 //
 // All functions in this module are pure so they can be unit tested without a
-// database.
+// database. The row mapper is also shared with the spreadsheet importer, so a
+// table coming out of an XLSX file is read exactly like a CSV table.
 
 export interface ParsedImportRow {
   line: number
@@ -26,8 +28,8 @@ export interface ParsedImport {
   errors: ImportParseError[]
 }
 
-// Splits CSV text into rows of raw string fields.
-export function parseCsvRows(input: string): string[][] {
+// Splits delimited text into rows of raw string fields.
+export function parseCsvRows(input: string, delimiter = ','): string[][] {
   const text = input.replace(/^\uFEFF/, '')
   const rows: string[][] = []
   let row: string[] = []
@@ -57,7 +59,7 @@ export function parseCsvRows(input: string): string[][] {
       index += 1
       continue
     }
-    if (char === ',') {
+    if (char === delimiter) {
       row.push(field)
       field = ''
       index += 1
@@ -87,6 +89,42 @@ export function parseCsvRows(input: string): string[][] {
 
   // Drop rows that contain no non-empty field (blank lines).
   return rows.filter((candidate) => candidate.some((value) => value.trim() !== ''))
+}
+
+// The separators a bank export realistically uses.
+const DELIMITERS = [',', ';', '\t'] as const
+
+// Guesses the field separator from the first non-empty line by counting the
+// candidates outside of quoted fields. Falls back to a comma when no candidate
+// occurs at all, which keeps the behaviour for single-column files.
+export function detectDelimiter(input: string): string {
+  const line = input
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .find((candidate) => candidate.trim() !== '')
+  if (line === undefined) return ','
+
+  const counts = new Map<string, number>()
+  let inQuotes = false
+  for (const char of line) {
+    if (char === '"') {
+      inQuotes = !inQuotes
+      continue
+    }
+    if (inQuotes) continue
+    counts.set(char, (counts.get(char) ?? 0) + 1)
+  }
+
+  let best = ','
+  let bestCount = 0
+  for (const delimiter of DELIMITERS) {
+    const count = counts.get(delimiter) ?? 0
+    if (count > bestCount) {
+      best = delimiter
+      bestCount = count
+    }
+  }
+  return bestCount === 0 ? ',' : best
 }
 
 type FieldName = 'bookedAt' | 'amount' | 'description' | 'counterparty' | 'category'
@@ -200,7 +238,13 @@ function optionalField(row: string[], position: number | undefined): string | nu
 // Parses CSV content into importable transaction rows plus per-line errors.
 // The first non-empty line is treated as the header row.
 export function parseTransactionCsv(content: string): ParsedImport {
-  const rows = parseCsvRows(content)
+  return parseTransactionRows(parseCsvRows(content, detectDelimiter(content)))
+}
+
+// Maps a table (first row = header, remaining rows = bookings) to importable
+// rows plus per-row errors. Shared by the CSV and the spreadsheet importer, so
+// both accept the identical set of column headers and value formats.
+export function parseTransactionRows(rows: string[][]): ParsedImport {
   const errors: ImportParseError[] = []
   const parsed: ParsedImportRow[] = []
 

@@ -1,4 +1,10 @@
-// CSV import service.
+// Import service.
+//
+// Reading a file and storing its rows are two separate steps. The preview reads
+// the file and reports what it found without touching the database; the commit
+// reads the same bytes again and inserts the rows. That is what lets the user
+// see the recognised bookings before they become transactions, and it keeps the
+// two routes stateless — nothing has to be held between the calls.
 //
 // Parsed rows are inserted with a deterministic `import_hash` so that importing
 // the same file twice does not create duplicate transactions. Every attempt is
@@ -8,7 +14,13 @@ import { withTransaction, type Db } from '../common/db.js'
 import { toPublicImportRun, type ImportRunRow } from '../common/serialize.js'
 import type { PublicImportRun } from '../types.js'
 import { assertAccountOwnership } from '../transactions/service.js'
-import { parseTransactionCsv, type ImportParseError } from './csv.js'
+import type { ImportFormat } from './detect.js'
+import { parseImportDocument } from './parse.js'
+import type { ImportParseError, ParsedImportRow } from './csv.js'
+
+// How many recognised rows a preview returns. The full row count is reported
+// alongside, so the limit only trims what is displayed.
+export const PREVIEW_ROW_LIMIT = 100
 
 export interface ImportResult {
   imported: number
@@ -17,21 +29,43 @@ export interface ImportResult {
   errors: ImportParseError[]
 }
 
+export interface ImportPreview {
+  format: ImportFormat
+  totalRows: number
+  // True when more rows were recognised than the preview returns.
+  truncated: boolean
+  rows: ParsedImportRow[]
+  errors: ImportParseError[]
+}
+
 export interface ListImportRunsResult {
   runs: PublicImportRun[]
   total: number
 }
 
-export async function importTransactions(
+// Reads an import file and reports what it contains, without writing anything.
+export async function previewImport(bytes: Uint8Array): Promise<ImportPreview> {
+  const parsed = await parseImportDocument(bytes)
+  return {
+    format: parsed.format,
+    totalRows: parsed.rows.length,
+    truncated: parsed.rows.length > PREVIEW_ROW_LIMIT,
+    rows: parsed.rows.slice(0, PREVIEW_ROW_LIMIT),
+    errors: parsed.errors,
+  }
+}
+
+// Reads an import file and stores its rows in the given account.
+export async function commitImport(
   pool: Db,
   userId: string,
   accountId: string,
-  content: string,
+  bytes: Uint8Array,
   fileName: string | null = null,
 ): Promise<ImportResult> {
   await assertAccountOwnership(pool, userId, accountId)
 
-  const parsed = parseTransactionCsv(content)
+  const parsed = await parseImportDocument(bytes)
   let imported = 0
   let skipped = 0
 

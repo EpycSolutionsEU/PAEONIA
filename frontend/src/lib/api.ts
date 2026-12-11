@@ -102,7 +102,32 @@ export interface ImportResult {
   errors: ImportError[]
 }
 
-// One recorded CSV import attempt, as reported by the import history. The file
+// The formats the import recognises from the file's own signature. The client
+// never declares the format: it is detected on the backend.
+export type ImportFormat = 'csv' | 'pdf' | 'xlsx'
+
+// One booking the importer recognised. The values are exactly what would be
+// stored, so the interface never recomputes a figure.
+export interface ImportPreviewRow {
+  line: number
+  bookedAt: string
+  amount: string
+  description: string | null
+  counterparty: string | null
+  category: string | null
+}
+
+// What a preview reports about an upload before anything is stored.
+export interface ImportPreview {
+  format: ImportFormat
+  totalRows: number
+  // True when more bookings were recognised than the preview returns.
+  truncated: boolean
+  rows: ImportPreviewRow[]
+  errors: ImportError[]
+}
+
+// One recorded import attempt, as reported by the import history. The file
 // name and the account name are optional: the account name is a snapshot that
 // survives the account's deletion, and a pasted import has no file name.
 export interface ImportRun {
@@ -1216,8 +1241,18 @@ export const api = {
     return request(`/transactions/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
 
-  importCsv(input: { accountId: string; content: string; fileName?: string }): Promise<ImportResult> {
-    return request('/import/csv', { method: 'POST', body: input })
+  // Import: a statement file (CSV, PDF or XLSX) is read first and reported
+  // without being stored. The commit reads the same bytes again and stores the
+  // recognised bookings, so nothing has to be held on the server in between.
+  importPreview(content: string): Promise<ImportPreview> {
+    return request('/import/preview', { method: 'POST', body: { content } })
+  },
+  importCommit(input: {
+    accountId: string
+    content: string
+    fileName?: string
+  }): Promise<ImportResult> {
+    return request('/import/commit', { method: 'POST', body: input })
   },
   listImportHistory(
     query: { limit?: number; offset?: number } = {},

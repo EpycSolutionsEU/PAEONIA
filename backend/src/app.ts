@@ -36,7 +36,9 @@ export async function buildApp(dependencies: AppDependencies): Promise<FastifyIn
     logger: config.nodeEnv === 'test' ? false : { level: config.isProduction ? 'info' : 'debug' },
     genReqId: () => randomUUID(),
     trustProxy: config.isProduction,
-    bodyLimit: 6 * 1024 * 1024,
+    // The import upload travels as base64 inside the JSON body, so the limit
+    // has to cover the encoding overhead on top of the file itself.
+    bodyLimit: 10 * 1024 * 1024,
   })
 
   // The mailer and rate limiter need a logger; the Fastify instance provides one
