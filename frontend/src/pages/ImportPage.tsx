@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { api, getErrorMessage } from '../lib/api'
 import type { Account, ImportResult } from '../lib/api'
 import { Select } from '../components/ui/Select'
+import { Panel } from '../components/dashboard/Panel'
 
 export function ImportPage() {
   const { t } = useTranslation()
@@ -141,16 +142,13 @@ export function ImportPage() {
       </div>
 
       {error !== null && (
-        <p className="alert-danger mt-6" role="alert">
+        <p className="alert-danger" role="alert">
           {error}
         </p>
       )}
 
       {result !== null && (
-        <div className="card mt-6 p-6">
-          <h2 className="mb-4 text-lg font-semibold text-foreground">
-            {t('app.import.result.title')}
-          </h2>
+        <Panel title={t('app.import.result.title')}>
           <div className="grid gap-4 sm:grid-cols-3">
             <ResultMetric label={t('app.import.result.imported')} value={result.imported} />
             <ResultMetric label={t('app.import.result.skipped')} value={result.skipped} />
@@ -170,7 +168,7 @@ export function ImportPage() {
               </ul>
             </div>
           )}
-        </div>
+        </Panel>
       )}
     </div>
   )
@@ -179,8 +177,8 @@ export function ImportPage() {
 function ResultMetric({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-lg border border-border p-4">
-      <p className="text-sm font-medium text-muted">{label}</p>
-      <p className="mt-1 text-xl font-semibold text-foreground">{value}</p>
+      <p className="text-xs font-medium uppercase tracking-wide text-subtle">{label}</p>
+      <p className="tabular mt-2 text-xl font-semibold text-foreground">{value}</p>
     </div>
   )
 }
