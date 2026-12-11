@@ -548,6 +548,79 @@ export interface UpdateRoleInput {
   permissions?: string[]
 }
 
+// --- PAEONIA Financial Agent -------------------------------------------------
+
+// Whether a reasoning model is installed. While it is not, the agent reports
+// itself as unavailable instead of faking an answer.
+export interface AgentStatus {
+  available: boolean
+  model: string | null
+  toolCount: number
+}
+
+export interface AgentMetric {
+  label: string
+  value: string
+  unit?: string
+}
+
+export interface AgentTable {
+  columns: string[]
+  rows: string[][]
+}
+
+export interface AgentChartPoint {
+  label: string
+  value: string
+}
+
+export interface AgentChartSeries {
+  name: string
+  points: AgentChartPoint[]
+}
+
+export interface AgentChart {
+  type: 'line' | 'bar'
+  title?: string
+  series: AgentChartSeries[]
+}
+
+// The controlled, structured part of an assistant answer. It is deliberately
+// not arbitrary markup, so nothing can inject HTML into the interface.
+export interface AgentMessagePayload {
+  metrics?: AgentMetric[]
+  table?: AgentTable
+  chart?: AgentChart
+  // The read-only tools that produced the answer, in call order.
+  sources?: string[]
+}
+
+export type AgentRole = 'user' | 'assistant' | 'system'
+
+export type AgentMessageStatus = 'complete' | 'error' | 'aborted' | 'pending'
+
+export interface AgentMessage {
+  id: string
+  conversationId: string
+  role: AgentRole
+  content: string
+  payload: AgentMessagePayload | null
+  model: string | null
+  status: AgentMessageStatus
+  createdAt: string
+}
+
+export interface AgentConversation {
+  id: string
+  title: string | null
+  archived: boolean
+  messageCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export type AgentRunStatus = 'complete' | 'model_unavailable' | 'error'
+
 // Error raised for any failed request, carrying the backend error code.
 export class ApiError extends Error {
   readonly code: string
@@ -891,6 +964,54 @@ export const api = {
   // Dashboard
   getDashboard(months?: number): Promise<{ summary: DashboardSummary }> {
     return request('/dashboard', { query: { months } })
+  },
+
+  // PAEONIA Financial Agent. The agent is read-only: these routes read and
+  // manage the conversations and drive the agent, but never change financial
+  // data.
+  getAgentStatus(): Promise<AgentStatus> {
+    return request('/agent/status')
+  },
+  listAgentConversations(includeArchived = false): Promise<{ conversations: AgentConversation[] }> {
+    return request('/agent/conversations', {
+      query: { includeArchived: includeArchived ? 'true' : undefined },
+    })
+  },
+  createAgentConversation(title?: string | null): Promise<{ conversation: AgentConversation }> {
+    return request('/agent/conversations', { method: 'POST', body: { title: title ?? null } })
+  },
+  getAgentConversation(
+    id: string,
+  ): Promise<{ conversation: AgentConversation; messages: AgentMessage[] }> {
+    return request(`/agent/conversations/${encodeURIComponent(id)}`)
+  },
+  updateAgentConversation(
+    id: string,
+    input: { title?: string | null; archived?: boolean },
+  ): Promise<{ conversation: AgentConversation }> {
+    return request(`/agent/conversations/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: input,
+    })
+  },
+  deleteAgentConversation(id: string): Promise<{ ok: true }> {
+    return request(`/agent/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+  // Sends a user message and returns the stored message, the agent's reply and
+  // the run status. When no model is installed the reply says so honestly.
+  sendAgentMessage(
+    id: string,
+    content: string,
+  ): Promise<{
+    message: AgentMessage
+    reply: AgentMessage
+    status: AgentRunStatus
+    sources: string[]
+  }> {
+    return request(`/agent/conversations/${encodeURIComponent(id)}/messages`, {
+      method: 'POST',
+      body: { content },
+    })
   },
 
   listAccounts(): Promise<{ accounts: Account[] }> {

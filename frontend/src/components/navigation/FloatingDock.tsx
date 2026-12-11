@@ -1,20 +1,28 @@
 // The primary navigation of the application: a floating dock that sits
 // horizontally centred above the bottom edge of the viewport.
 //
-// It carries only the six main areas. Everything deeper (import, security,
+// It carries only the main areas. Everything deeper (import, security,
 // settings, account administration) is reached from inside its area, so the
 // dock never turns into a list of every possible page. Because the dock is
 // rendered by the application shell it appears identically on every main area.
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { LucideIcon } from 'lucide-react'
-import { ArrowLeftRight, ChartPie, Cloud, LayoutDashboard, UserRound, Wallet } from 'lucide-react'
+import {
+  ArrowLeftRight,
+  ChartPie,
+  Cloud,
+  LayoutDashboard,
+  Sparkles,
+  UserRound,
+  Wallet,
+} from 'lucide-react'
 
 interface DockItem {
   // Route the item leads to.
   to: string
   // Key under `app.dock` that holds the visible label.
-  labelKey: 'home' | 'accounts' | 'activity' | 'insights' | 'cloud' | 'profile'
+  labelKey: 'home' | 'accounts' | 'activity' | 'insights' | 'agent' | 'cloud' | 'profile'
   icon: LucideIcon
   // Extra routes that belong to this area, so a sub-page still highlights the
   // area it was opened from (for example the import page belongs to accounts).
@@ -26,6 +34,7 @@ const ITEMS: readonly DockItem[] = [
   { to: '/accounts', labelKey: 'accounts', icon: Wallet, matches: ['/import'] },
   { to: '/transactions', labelKey: 'activity', icon: ArrowLeftRight },
   { to: '/insights', labelKey: 'insights', icon: ChartPie },
+  { to: '/agent', labelKey: 'agent', icon: Sparkles },
   { to: '/cloud', labelKey: 'cloud', icon: Cloud },
   { to: '/account', labelKey: 'profile', icon: UserRound, matches: ['/security'] },
 ]

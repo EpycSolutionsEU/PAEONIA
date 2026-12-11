@@ -12,6 +12,7 @@ import { AdminLayout } from './pages/admin/AdminLayout'
 import { AdminProvidersPage } from './pages/admin/AdminProvidersPage'
 import { AdminRolesPage } from './pages/admin/AdminRolesPage'
 import { AdminUsersPage } from './pages/admin/AdminUsersPage'
+import { AgentPage } from './pages/AgentPage'
 import { ConfirmEmailPage } from './pages/ConfirmEmailPage'
 import { CloudPage } from './pages/CloudPage'
 import { DashboardPage } from './pages/DashboardPage'
@@ -56,6 +57,7 @@ export default function App() {
           <Route path="accounts/:id" element={<AccountDetailPage />} />
           <Route path="transactions" element={<TransactionsPage />} />
           <Route path="insights" element={<InsightsPage />} />
+          <Route path="agent" element={<AgentPage />} />
           <Route path="cloud" element={<CloudPage />} />
           <Route path="import" element={<ImportPage />} />
           <Route path="account" element={<AccountPage />} />
