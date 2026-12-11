@@ -103,7 +103,11 @@ export function ImportPage() {
     }
     setImporting(true)
     try {
-      const response = await api.importCsv({ accountId, content })
+      const response = await api.importCsv({
+        accountId,
+        content,
+        fileName: fileName ?? undefined,
+      })
       setResult(response)
       setResultAccount(accounts.find((account) => account.id === accountId)?.name ?? null)
     } catch (cause) {

@@ -18,6 +18,7 @@ import { CloudPage } from './pages/CloudPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { ImportPage } from './pages/ImportPage'
+import { ImportHistoryPage } from './pages/ImportHistoryPage'
 import { InsightsPage } from './pages/InsightsPage'
 import { LoginPage } from './pages/LoginPage'
 import { MfaChallengePage } from './pages/MfaChallengePage'
@@ -76,7 +77,7 @@ export default function App() {
           <Route path="intelligence/data-quality" element={<PlannedPage />} />
           {/* Import & data */}
           <Route path="import" element={<ImportPage />} />
-          <Route path="import/history" element={<PlannedPage />} />
+          <Route path="import/history" element={<ImportHistoryPage />} />
           <Route path="data" element={<PlannedPage />} />
           {/* Cloud */}
           <Route path="cloud" element={<CloudPage />} />

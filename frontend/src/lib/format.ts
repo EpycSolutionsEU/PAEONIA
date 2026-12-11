@@ -18,3 +18,14 @@ export function formatDate(value: string): string {
   if (Number.isNaN(date.getTime())) return value
   return new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(date)
 }
+
+// Formats a timestamp with its time, for entries where the moment matters —
+// several imports can happen on the same day.
+export function formatDateTime(value: string): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat(i18n.language, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date)
+}

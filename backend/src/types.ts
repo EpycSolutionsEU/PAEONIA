@@ -130,6 +130,21 @@ export interface PublicTransaction {
   updatedAt: string
 }
 
+// One CSV import attempt. It is a log of what happened — how many rows were
+// booked, skipped as duplicates or rejected — and never carries the imported
+// content itself. The account name is a snapshot so the entry stays readable
+// after the account has been deleted.
+export interface PublicImportRun {
+  id: string
+  accountId: string | null
+  accountName: string | null
+  fileName: string | null
+  imported: number
+  skipped: number
+  failed: number
+  createdAt: string
+}
+
 // --- Open Banking -----------------------------------------------------------
 
 export type OpenBankingMode = 'mock' | 'sandbox' | 'production'

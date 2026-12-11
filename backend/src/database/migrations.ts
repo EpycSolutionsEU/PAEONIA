@@ -525,4 +525,28 @@ export const migrations: Migration[] = [
         ON agent_messages (conversation_id);
     `,
   },
+  {
+    id: 8,
+    name: 'create_import_runs',
+    sql: `
+      -- One record per CSV import attempt. It is a log of what happened — how
+      -- many rows were booked, skipped as duplicates or rejected — and never
+      -- carries the imported content itself. The account name is kept as a
+      -- snapshot so the entry stays readable after the account is deleted.
+      CREATE TABLE import_runs (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        account_id UUID REFERENCES accounts(id) ON DELETE SET NULL,
+        account_name TEXT,
+        file_name TEXT,
+        imported INTEGER NOT NULL DEFAULT 0,
+        skipped INTEGER NOT NULL DEFAULT 0,
+        failed INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+
+      CREATE INDEX import_runs_user_id_idx ON import_runs (user_id);
+      CREATE INDEX import_runs_user_created_at_idx ON import_runs (user_id, created_at DESC);
+    `,
+  },
 ]

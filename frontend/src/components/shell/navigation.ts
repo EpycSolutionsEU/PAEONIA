@@ -99,7 +99,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     labelKey: 'app.shell.groups.importData',
     items: [
       { to: '/import', labelKey: 'app.shell.nav.import', icon: Upload },
-      { to: '/import/history', labelKey: 'app.shell.nav.importHistory', icon: History, planned: true },
+      { to: '/import/history', labelKey: 'app.shell.nav.importHistory', icon: History },
       { to: '/data', labelKey: 'app.shell.nav.dataManagement', icon: Database, planned: true },
     ],
   },

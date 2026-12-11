@@ -11,6 +11,7 @@ import type {
   PublicCloudPreferences,
   PublicConnectionStatus,
   PublicConsent,
+  PublicImportRun,
   PublicProfile,
   PublicSyncStatus,
   PublicTransaction,
@@ -112,6 +113,30 @@ export function toPublicTransaction(row: TransactionRow): PublicTransaction {
     source: row.source,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
+  }
+}
+
+export interface ImportRunRow {
+  id: string
+  account_id: string | null
+  account_name: string | null
+  file_name: string | null
+  imported: number
+  skipped: number
+  failed: number
+  created_at: Date
+}
+
+export function toPublicImportRun(row: ImportRunRow): PublicImportRun {
+  return {
+    id: row.id,
+    accountId: row.account_id,
+    accountName: row.account_name,
+    fileName: row.file_name,
+    imported: row.imported,
+    skipped: row.skipped,
+    failed: row.failed,
+    createdAt: row.created_at.toISOString(),
   }
 }
 

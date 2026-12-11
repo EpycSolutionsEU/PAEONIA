@@ -102,6 +102,20 @@ export interface ImportResult {
   errors: ImportError[]
 }
 
+// One recorded CSV import attempt, as reported by the import history. The file
+// name and the account name are optional: the account name is a snapshot that
+// survives the account's deletion, and a pasted import has no file name.
+export interface ImportRun {
+  id: string
+  accountId: string | null
+  accountName: string | null
+  fileName: string | null
+  imported: number
+  skipped: number
+  failed: number
+  createdAt: string
+}
+
 export interface LoginInput {
   email: string
   password: string
@@ -1092,7 +1106,12 @@ export const api = {
     return request(`/transactions/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
 
-  importCsv(input: { accountId: string; content: string }): Promise<ImportResult> {
+  importCsv(input: { accountId: string; content: string; fileName?: string }): Promise<ImportResult> {
     return request('/import/csv', { method: 'POST', body: input })
+  },
+  listImportHistory(
+    query: { limit?: number; offset?: number } = {},
+  ): Promise<{ runs: ImportRun[]; total: number }> {
+    return request('/import/history', { query: { limit: query.limit, offset: query.offset } })
   },
 }
